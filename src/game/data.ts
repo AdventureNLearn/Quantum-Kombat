@@ -1614,7 +1614,7 @@ export function comboListForHero(hero: FighterDef): { name: string; keys: string
   ];
 }
 
-/** 250 FedSlop / narrative-grift / swamp fighters — see bogRoster.ts */
+/** 400 FedSlop / narrative-grift / swamp fighters — see bogRoster.ts */
 export { BOG_CLASSES, BOG_ROSTER_COUNT, ARCADE_PICK_IDS } from "./bogRoster";
 import { BOG_CLASSES, ARCADE_PICK_IDS } from "./bogRoster";
 
@@ -1631,10 +1631,10 @@ export const FINAL_BOSS: EnemyClass = {
   sprite: "/sprites/bog/omega_grift_lord.png",
   color: "#f43f5e",
   specialName: "Narrative Singularity",
-  bio: "All 250 narratives fuse into one ultimate swamp entity. Only Massie, Kekius Maximus, Kitt, and the Quantum Frogs can end the grift.",
+  bio: "All 400 narratives fuse into one ultimate swamp entity. Only Massie, Kekius Maximus, Kitt, and the Quantum Frogs can end the grift.",
 };
 
-/** Curated arcade path (20 + boss). Full 250 live in Versus / Bog Roster. */
+/** Curated arcade path (20 + boss). Full 400 live in Versus / Bog Roster. */
 export const ARCADE_LADDER: EnemyClass[] = [
   ...ARCADE_PICK_IDS.map((id) => BOG_CLASSES.find((b) => b.id === id)!).filter(Boolean),
   FINAL_BOSS,

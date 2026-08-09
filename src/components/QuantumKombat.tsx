@@ -25,7 +25,7 @@ import {
   type GameMode,
 } from "@/game/engine";
 
-const SPRITE_V = "bog250v8";
+const SPRITE_V = "bog400v1";
 type Screen = GameMode;
 type PendingMode = "arcade" | "versus" | null;
 
@@ -272,7 +272,7 @@ export function QuantumKombat() {
           <div className="font-display text-4xl text-primary text-glow sm:text-5xl">ARCADE CLEAR</div>
           <p className="max-w-md text-muted">
             {getHero(stateRef.current.heroId).name} conquered the arcade ladder. {BOG_CLASSES.length}{" "}
-            grifters still wait in Versus.
+            grifters still wait in Versus. Both sides. Every org. No sacred cows.
           </p>
           <MenuBtn primary onClick={goMenu}>
             Title Screen
@@ -614,7 +614,7 @@ function RosterScreen({
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search grifters…"
+            placeholder="Search ADL, GOP, SPLC…"
             className="w-36 rounded-md border border-border bg-bg/60 px-2 py-1 text-xs sm:w-48"
           />
           <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">

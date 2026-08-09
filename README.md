@@ -1,27 +1,29 @@
 # Quantum Kombat
 
-Private fighting game — Mortal Kombat meets Street Fighter in the ultimate swamp.
+Private MK/SF swamp fighter — fair-game satire of politics, media, tech, and the grift economy.
+
+## Roster
+
+- **50+ playable fighters** (Kitt Quantum Omega, Thomas Massie, Kekius Maximus, …)
+- **400 Bog grifters** — both sides, full spectrum:
+  - **ADL · SPLC · GOP · DNC · AIPAC · ACLU · NRA · Heritage · ALEC**
+  - Congress, agencies, tech CEOs, media, WEF/global, influencers
+- Arcade ladder (20 + Omega Grift Lord) · Versus · searchable Bog Roster
 
 ## Features
 
-- **50+ playable fighters** including **Kitt Quantum Omega**, **Thomas Massie**, and **Kekius Maximus**
-- **250 swamp grifters** (both sides) for Versus & Bog Roster
-- MK finishers · SF motion inputs · Quantum Frog assists
-- Curated **Arcade Ladder** (20 + final boss)
-- Touch controls · mobile ready
+- Mortal Kombat finishers · Street Fighter motion inputs · Quantum Frog assists
+- Hardened combat: hitstop, lunge, squash/stretch, feet-aligned sprites
+- Touch controls · mobile ready · production Vite/Nitro build
 
 ## Scripts
 
 ```bash
-npm run dev        # 0.0.0.0:8080
-npm run build      # production (Vercel)
+npm run dev
+npm run build
 npm run typecheck
-npm run sim        # 40 headless fight simulations
+npm run sim
 ```
-
-## Stack
-
-React 19 · Vite · TanStack Start · Tailwind v4 · Canvas 2D fighter engine
 
 ## License
 

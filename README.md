@@ -1,30 +1,42 @@
 # Quantum Kombat
 
-Private MK/SF swamp fighter — fair-game satire of politics, media, tech, and the grift economy.
+Private swamp-bog fighting game — satire of media, tech, politics, and the grift economy.
+
+**ANL Productions** · Inspired by GreenFrogLabs
 
 ## Roster
 
-- **50+ playable fighters** (Kitt Quantum Omega, Thomas Massie, Kekius Maximus, …)
-- **400 Bog grifters** — both sides, full spectrum:
-  - **ADL · SPLC · GOP · DNC · AIPAC · ACLU · NRA · Heritage · ALEC**
-  - Congress, agencies, tech CEOs, media, WEF/global, influencers
-- Arcade ladder (20 + Omega Grift Lord) · Versus · searchable Bog Roster
+- **50+ playable fighters** (Kitt Quantum Omega, Thomas Massie, Kekius Maximus, secret unlock ANL, …)
+- **400 Bog challengers** across factions (media, Capitol, agencies, corporate, global, deep bog)
+- Arcade ladder · Versus · searchable Bog Roster with GAFFE FILE bios
 
 ## Features
 
-- Mortal Kombat finishers · Street Fighter motion inputs · Quantum Frog assists
-- Hardened combat: hitstop, lunge, squash/stretch, feet-aligned sprites
-- Touch controls · mobile ready · production Vite/Nitro build
+- Quantum Kombat finishers (Q-Finish) · Street Fighter–style motion inputs · Quantum Frog assists
+- Hardened combat: hitstop, lunge, squash/stretch, full-body feet-aligned sprites
+- Touch controls · mobile ready · production Vite / Nitro / Vercel build
 
-## Scripts
+## Run locally
 
 ```bash
+npm install
 npm run dev
-npm run build
-npm run typecheck
-npm run sim
 ```
 
-## License
+App binds **0.0.0.0:8080**.
 
-Private repository. All rights reserved.
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Dev server |
+| `npm run build` | Production build |
+| `npm run typecheck` | TypeScript |
+| `npm run sim` | Fight simulations |
+
+## Share
+
+This repository is **private**. Invite collaborators under GitHub → Settings → Collaborators.
+
+## Notes
+
+- Game-facing sprites live in `public/sprites/` only.
+- Raw generation intermediates are not shipped.

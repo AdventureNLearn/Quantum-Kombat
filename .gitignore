@@ -17,9 +17,11 @@ playwright-report/
 test-results/
 .grok/
 attachments/
-assets/sprites/bog_sheets/
-assets/sprites/combat_sheets/
-assets/sprites/massie_raw/
 vendor/
 migrations/
 *.pdf
+assets/
+public/sprites/_bak/
+*.prev.jpg
+.project_id
+AGENTS.project.md

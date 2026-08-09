@@ -1,0 +1,13 @@
+assets/
+public/sprites/_bak/
+screenshots/
+artifacts/
+attachments/
+tmp/
+.cache/
+*.log
+*.pdf
+node_modules/
+.grok/
+migrations/
+vendor/

@@ -17,6 +17,7 @@
   --radius: 0.75rem;
   --font-sans: "Segoe UI", "Inter", system-ui, sans-serif;
   --font-display: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --font-credit: "Share Tech Mono", "Courier New", ui-monospace, monospace;
 }
 
 @layer base {
@@ -46,6 +47,14 @@
   .font-display {
     font-family: var(--font-display);
     letter-spacing: 0.06em;
+  }
+  .font-anl-credit {
+    font-family: var(--font-credit);
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    font-size: 9px;
+    color: color-mix(in oklab, var(--color-accent) 85%, white);
+    text-shadow: 0 0 8px color-mix(in oklab, var(--color-accent) 45%, transparent);
   }
   .text-glow {
     text-shadow: 0 0 12px color-mix(in oklab, var(--color-primary) 70%, transparent);

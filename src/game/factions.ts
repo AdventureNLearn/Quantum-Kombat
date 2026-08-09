@@ -1,6 +1,6 @@
 import type { EnemyClass, FighterDef } from "./data";
 
-/** Expandable faction buckets for the 400-grifter roster (not one flat wall). */
+/** Expandable faction buckets for the bog roster (not one flat wall). */
 export const BOG_FACTIONS: { id: string; label: string; color: string; titles: string[] }[] = [
   {
     id: "meme",
@@ -16,7 +16,7 @@ export const BOG_FACTIONS: { id: string; label: string; color: string; titles: s
   },
   {
     id: "culture",
-    label: "Culture War",
+    label: "Culture Circuit",
     color: "#eab308",
     titles: ["Culture War", "Culture Bog", "Ideology Bog"],
   },
@@ -28,13 +28,13 @@ export const BOG_FACTIONS: { id: string; label: string; color: string; titles: s
   },
   {
     id: "hill",
-    label: "Congress & Hill",
+    label: "Capitol Circuit",
     color: "#f97316",
     titles: ["Squad & House", "Chamber Swamp", "Hill Bog", "Hill Wave", "State Bog"],
   },
   {
     id: "orgs",
-    label: "Orgs & Parties",
+    label: "Orgs & Guilds",
     color: "#3b82f6",
     titles: ["Org Bog", "Party Wave"],
   },
@@ -52,13 +52,13 @@ export const BOG_FACTIONS: { id: string; label: string; color: string; titles: s
   },
   {
     id: "global",
-    label: "Global Swamp",
+    label: "Global Circuit",
     color: "#0ea5e9",
     titles: ["Global Bog", "Global Wave", "Apex Narrative"],
   },
   {
     id: "grift",
-    label: "Grift Economy",
+    label: "Deep Bog",
     color: "#ec4899",
     titles: ["Grift Bog", "Deep Swamp", "Executive Swamp"],
   },
@@ -72,6 +72,7 @@ export const HERO_FACTIONS: { id: string; label: string; color: string; match: (
     match: (h) =>
       h.id.startsWith("kitt") ||
       h.id === "kittsung" ||
+      h.id === "anl" ||
       h.skinOf === "kitt" ||
       h.id.includes("quantum"),
   },
@@ -83,11 +84,12 @@ export const HERO_FACTIONS: { id: string; label: string; color: string; match: (
   },
   {
     id: "allies",
-    label: "Swamp Allies",
+    label: "Arena Allies",
     color: "#38bdf8",
     match: (h) =>
       !h.id.startsWith("kitt") &&
       h.id !== "kittsung" &&
+      h.id !== "anl" &&
       h.skinOf !== "kitt" &&
       !["massie", "kekius", "freedom", "bigfoot", "war_goose"].includes(h.id),
   },
@@ -110,14 +112,14 @@ export function heroesInFaction(list: FighterDef[], factionId: string): FighterD
   return list.filter(f.match);
 }
 
-/** Tier display: T1 Street → T10 Final */
+/** Tier display: T1 Street → T10 Final — game-rank flavor, not real-world politics */
 export const TIER_LABELS: Record<number, string> = {
   1: "Street",
   2: "Club",
   3: "Regional",
   4: "Primetime",
   5: "Capitol",
-  6: "Deep State",
+  6: "Deep Bog",
   7: "Corporate",
   8: "Apex",
   9: "Global",

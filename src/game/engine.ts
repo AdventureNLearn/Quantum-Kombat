@@ -178,7 +178,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = reject;
-    const bust = src.includes("?") ? src : `${src}?v=heroFullv2`;
+    const bust = src.includes("?") ? src : `${src}?v=heroBatch1v1`;
     img.src = bust;
   });
 }
@@ -463,7 +463,7 @@ function tryPlayerMoves(state: FightState, code: string) {
   if (f.hitstun > 0 || f.attackPhase !== "none") return;
   const m = state.heroMoves;
 
-  // fatality: down down kick, low HP
+  // q-finish: down down kick, low HP
   if (
     state.fatalityReady &&
     (code === "KeyL" || bufferHas(state, ["D", "D", "HK"]))
@@ -474,17 +474,17 @@ function tryPlayerMoves(state: FightState, code: string) {
     }
   }
 
-  // hadouken: D F LP
+  // quantum wave: D F LP
   if (bufferHas(state, ["D", "F", "LP"]) || (code === "KeyJ" && bufferHas(state, ["D", "F"]))) {
     startMove(state, f, "hadouken");
     return;
   }
-  // shoryuken: F D F LP
+  // rising flux: F D F LP
   if (bufferHas(state, ["F", "D", "F", "LP"]) || (code === "KeyJ" && bufferHas(state, ["F", "D", "F"]))) {
     startMove(state, f, "shoryuken");
     return;
   }
-  // tatsumaki: D B HK
+  // spin cyclone: D B HK
   if (bufferHas(state, ["D", "B", "HK"]) || (code === "KeyL" && bufferHas(state, ["D", "B"]))) {
     startMove(state, f, "tatsumaki");
     return;
@@ -544,7 +544,7 @@ function startMove(state: FightState, f: FighterState, moveId: MoveId) {
     spawnFrog(state, f);
   }
   if (moveId === "fatality") {
-    state.announcer = "FATALITY";
+    state.announcer = "Q-FINISH";
     state.announcerTimer = 2.6;
     state.shake = 20;
     f.lunge = f.facing * 40;
@@ -659,7 +659,7 @@ function endRound(state: FightState, result: "win" | "lose") {
   state.roundResult = result;
   state.roundOverTimer = 2.0;
   if (result === "win") {
-    state.announcer = state.fatalityDone ? "FATALITY" : pick(WIN_LINES);
+    state.announcer = state.fatalityDone ? "Q-FINISH" : pick(WIN_LINES);
   } else {
     state.announcer = pick(LOSE_LINES);
   }
@@ -1185,7 +1185,7 @@ function drawHud(ctx: CanvasRenderingContext2D, state: FightState) {
     ctx.textAlign = "center";
     ctx.font = "bold 14px ui-sans-serif, system-ui";
     ctx.fillStyle = "#f43f5e";
-    ctx.fillText("FATALITY READY — ↓ ↓ L", W / 2, 78);
+    ctx.fillText("Q-FINISH READY — ↓ ↓ L", W / 2, 78);
   }
 
   if (state.comboTextTimer > 0) {

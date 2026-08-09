@@ -49,6 +49,8 @@ export interface FighterDef {
   personality: string;
   skinOf?: string;
   skinLabel?: string;
+  /** Hidden until unlocked (title secret). */
+  secret?: boolean;
 }
 
 export interface EnemyClass {
@@ -98,6 +100,7 @@ function makeHero(p: {
   moveNames: Partial<Record<MoveId, string>>;
   skinOf?: string;
   skinLabel?: string;
+  secret?: boolean;
 }): FighterDef {
   return { ...p, sprites: heroSprites(p.id) };
 }
@@ -148,13 +151,13 @@ export const HEROES: FighterDef[] = [
     hudName: "KITT QUANTUM OMEGA",
     assistLabel: "Quantum Frog",
     personality: "Elite quantum operative. Precision and flux power.",
-    description: "Quantum-armored elite operative. Disc blades, flux kicks, and lethal finishers — backed by the Quantum Frogs.",
+    description: "Quantum-armored elite operative. Disc blades, flux kicks, and lethal Q-finishers — backed by the Quantum Frogs.",
     moveNames: {
       light: "Flux Jab",
       heavy: "Quantum Cross",
       kick: "Phase Kick",
       special: "Disc Storm",
-      hadouken: "Quantum Hadouken",
+      hadouken: "Quantum Wave",
       shoryuken: "Omega Uppercut",
       tatsumaki: "Flux Hurricane",
       frog_assist: "Quantum Frog Strike",
@@ -1542,7 +1545,48 @@ export const HEROES: FighterDef[] = [
       fatality: "FINAL EXHALE",
     },
   }),
+  /** Secret: AdventureNLearn / ANL — unlock via title credit */
+  makeHero({
+    id: "anl",
+    name: "ANL",
+    title: "Adventure Nexus Legend",
+    maxHp: 1100,
+    speed: 380,
+    jumpPower: 760,
+    defense: 1.08,
+    color: "#4ade80",
+    scale: 1.05,
+    projectileColor: "#38bdf8",
+    hudName: "ANL",
+    assistLabel: "Lily Pad Ops",
+    personality: "Tactical frog. Objective thinking. Growth is the goal.",
+    description:
+      "Secret operator. HUD frog from the lily pad. Embodies AdventureNLearn — satire, squads, and quantum swamp ops.",
+    secret: true,
+    moveNames: {
+      light: "Pad Jab",
+      heavy: "Tactical Cross",
+      kick: "Web Kick",
+      special: "HUD Overclock",
+      hadouken: "Blue Visor Beam",
+      shoryuken: "Lily Leap",
+      tatsumaki: "Swamp Spin",
+      frog_assist: "Squad Frogs",
+      fatality: "FINAL ADVENTURE",
+    },
+  }),
 ];
+
+export const SECRET_HERO_ID = "anl";
+export const ANL_UNLOCK_KEY = "qk_anl_unlocked";
+
+export function isSecretHero(h: FighterDef): boolean {
+  return Boolean(h.secret);
+}
+
+export function visibleHeroes(unlockedSecrets: boolean): FighterDef[] {
+  return HEROES.filter((h) => !h.secret || unlockedSecrets);
+}
 
 export const KITT = HEROES[0];
 
@@ -1562,11 +1606,11 @@ export const MOVES: Record<MoveId, MoveDef> = {
   heavy: { id: "heavy", name: "Heavy", damage: 82, startup: 0.1, active: 0.1, recovery: 0.2, range: 115, knockback: 185, hitstun: 0.32, meterCost: 0, meterGain: 15, sprite: "punch", sfx: "hit_heavy" },
   kick: { id: "kick", name: "Kick", damage: 96, startup: 0.11, active: 0.12, recovery: 0.22, range: 135, knockback: 220, hitstun: 0.35, meterCost: 0, meterGain: 17, sprite: "kick", sfx: "hit_kick" },
   special: { id: "special", name: "Special", damage: 125, startup: 0.12, active: 0.16, recovery: 0.26, range: 165, knockback: 260, hitstun: 0.42, meterCost: 25, meterGain: 0, sprite: "special", sfx: "special" },
-  hadouken: { id: "hadouken", name: "Projectile", damage: 115, startup: 0.14, active: 0.12, recovery: 0.28, range: 900, knockback: 200, hitstun: 0.36, meterCost: 20, meterGain: 0, projectile: true, sprite: "shoot", sfx: "hadouken" },
-  shoryuken: { id: "shoryuken", name: "Uppercut", damage: 145, startup: 0.06, active: 0.24, recovery: 0.32, range: 105, knockback: 90, hitstun: 0.48, meterCost: 25, meterGain: 0, launch: true, sprite: "jump", sfx: "shoryuken" },
-  tatsumaki: { id: "tatsumaki", name: "Hurricane", damage: 100, startup: 0.08, active: 0.38, recovery: 0.18, range: 145, knockback: 140, hitstun: 0.28, meterCost: 22, meterGain: 0, sprite: "kick", sfx: "tatsumaki" },
+  hadouken: { id: "hadouken", name: "Quantum Wave", damage: 115, startup: 0.14, active: 0.12, recovery: 0.28, range: 900, knockback: 200, hitstun: 0.36, meterCost: 20, meterGain: 0, projectile: true, sprite: "shoot", sfx: "hadouken" },
+  shoryuken: { id: "shoryuken", name: "Rising Flux", damage: 145, startup: 0.06, active: 0.24, recovery: 0.32, range: 105, knockback: 90, hitstun: 0.48, meterCost: 25, meterGain: 0, launch: true, sprite: "jump", sfx: "shoryuken" },
+  tatsumaki: { id: "tatsumaki", name: "Spin Cyclone", damage: 100, startup: 0.08, active: 0.38, recovery: 0.18, range: 145, knockback: 140, hitstun: 0.28, meterCost: 22, meterGain: 0, sprite: "kick", sfx: "tatsumaki" },
   frog_assist: { id: "frog_assist", name: "Assist", damage: 165, startup: 0.1, active: 0.4, recovery: 0.14, range: 220, knockback: 300, hitstun: 0.5, meterCost: 35, meterGain: 0, assist: true, sprite: "special", sfx: "frog" },
-  fatality: { id: "fatality", name: "Fatality", damage: 9999, startup: 0.32, active: 0.55, recovery: 0.7, range: 190, knockback: 420, hitstun: 2, meterCost: 50, meterGain: 0, fatality: true, sprite: "victory", sfx: "fatality" },
+  fatality: { id: "fatality", name: "Q-Finish", damage: 9999, startup: 0.32, active: 0.55, recovery: 0.7, range: 190, knockback: 420, hitstun: 2, meterCost: 50, meterGain: 0, fatality: true, sprite: "victory", sfx: "fatality" },
   block: { id: "block", name: "Block", damage: 0, startup: 0, active: 0.1, recovery: 0.04, range: 0, knockback: 0, hitstun: 0, meterCost: 0, meterGain: 2, sprite: "idle", sfx: "block" },
 };
 
@@ -1604,23 +1648,23 @@ export function comboListForHero(hero: FighterDef): { name: string; keys: string
     { name: m.heavy ?? "Heavy", keys: "K" },
     { name: m.kick ?? "Kick", keys: "L" },
     { name: m.special ?? "Special", keys: "I" },
-    { name: m.hadouken ?? "Hadouken", keys: "↓ → J" },
-    { name: m.shoryuken ?? "Shoryuken", keys: "→ ↓ → J" },
-    { name: m.tatsumaki ?? "Tatsumaki", keys: "↓ ← L" },
+    { name: m.hadouken ?? "Quantum Wave", keys: "↓ → J" },
+    { name: m.shoryuken ?? "Rising Flux", keys: "→ ↓ → J" },
+    { name: m.tatsumaki ?? "Spin Cyclone", keys: "↓ ← L" },
     { name: m.frog_assist ?? "Assist", keys: "U" },
-    { name: m.fatality ?? "Fatality", keys: "↓ ↓ L (low HP)" },
+    { name: m.fatality ?? "Q-Finish", keys: "↓ ↓ L (low HP)" },
     { name: "Block", keys: "↓ hold" },
     { name: "Jump", keys: "↑ / W" },
   ];
 }
 
-/** 400 FedSlop / narrative-grift / swamp fighters — see bogRoster.ts */
+/** 400 bog challengers — see bogRoster.ts */
 export { BOG_CLASSES, BOG_ROSTER_COUNT, ARCADE_PICK_IDS } from "./bogRoster";
 import { BOG_CLASSES, ARCADE_PICK_IDS } from "./bogRoster";
 
 export const FINAL_BOSS: EnemyClass = {
   id: "omega_grift_lord",
-  name: "Omega Grift Lord",
+  name: "Omega Bog Lord",
   tier: 11,
   title: "FINAL BOSS",
   maxHp: 1800,
@@ -1631,7 +1675,7 @@ export const FINAL_BOSS: EnemyClass = {
   sprite: "/sprites/bog/omega_grift_lord.png",
   color: "#f43f5e",
   specialName: "Narrative Singularity",
-  bio: "All 400 narratives fuse into one ultimate swamp entity. Only Massie, Kekius Maximus, Kitt, and the Quantum Frogs can end the grift.",
+  bio: "All 400 bog narratives fuse into one ultimate arena boss. Only the champions and the Quantum Frogs can end the climb.",
 };
 
 /** Curated arcade path (20 + boss). Full 400 live in Versus / Bog Roster. */

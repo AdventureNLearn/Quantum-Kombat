@@ -178,7 +178,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = reject;
-    const bust = src.includes("?") ? src : `${src}?v=bog400v1`;
+    const bust = src.includes("?") ? src : `${src}?v=bog400v2`;
     img.src = bust;
   });
 }
@@ -1054,18 +1054,27 @@ function drawFighter(ctx: CanvasRenderingContext2D, state: FightState, f: Fighte
     bob = 10;
   }
   if (f.attackPhase === "startup") {
-    squashX = 0.94;
-    squashY = 1.06;
+    squashX = 0.9;
+    squashY = 1.1;
   } else if (f.attackPhase === "active") {
-    squashX = 1.08;
-    squashY = 0.94;
+    // punch stretch / kick lean — reads even on single-sprite grifters
+    if (f.currentMove === "kick" || f.sprite === "kick") {
+      squashX = 1.18;
+      squashY = 0.88;
+    } else if (f.currentMove === "special" || f.sprite === "special") {
+      squashX = 1.14;
+      squashY = 0.92;
+    } else {
+      squashX = 1.12;
+      squashY = 0.9;
+    }
   } else if (f.attackPhase === "recovery") {
-    squashX = 0.97;
-    squashY = 1.03;
+    squashX = 0.96;
+    squashY = 1.04;
   }
   if (f.hitstun > 0) {
-    squashX = 1.06;
-    squashY = 0.94;
+    squashX = 1.08;
+    squashY = 0.92;
   }
 
   const drawX = f.x + f.lunge;
@@ -1080,7 +1089,9 @@ function drawFighter(ctx: CanvasRenderingContext2D, state: FightState, f: Fighte
     ctx.globalAlpha = 0.88;
     ctx.filter = "brightness(1.55) saturate(1.4)";
   } else if (f.poseFlash > 0) {
-    ctx.filter = `brightness(${1 + f.poseFlash * 2})`;
+    ctx.filter = `brightness(${1 + f.poseFlash * 2.4}) saturate(${1 + f.poseFlash})`;
+  } else if (f.attackPhase === "active") {
+    ctx.filter = "brightness(1.12) saturate(1.15)";
   }
   if (f.invuln > 0 && Math.floor(f.invuln * 22) % 2 === 0) {
     ctx.globalAlpha = 0.45;
@@ -1090,16 +1101,18 @@ function drawFighter(ctx: CanvasRenderingContext2D, state: FightState, f: Fighte
     ctx.translate(drawX, f.y + bob);
     // heroes face with facing; enemies art faces right by default so flip with -facing
     const flip = f.isPlayer ? f.facing : -f.facing;
-    ctx.scale(flip * squashX, squashY);
+    // attack lean toward opponent
+    let lean = 0;
+    if (f.attackPhase === "active") lean = 0.08 * flip;
+    else if (f.attackPhase === "startup") lean = -0.04 * flip;
+    ctx.transform(flip * squashX, 0, lean, squashY, 0, 0);
 
     // Normalized sprites are 256×384 portrait, feet-aligned with head padding.
-    // Fixed on-screen height → consistent scale; aspect always preserved (no head squash).
     const heroScale = f.isPlayer ? getHero(state.heroId).scale : 1;
-    const baseH = f.isPlayer ? 302 : 270;
+    const baseH = f.isPlayer ? 302 : 278;
     const drawH = baseH * f.scale * (f.isPlayer ? Math.min(heroScale, 1.1) : 1);
     const aspect = img.width / Math.max(1, img.height);
     const drawW = drawH * aspect;
-    // Feet on floor: image bottom at fighter y (FLOOR)
     ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
   } else {
     ctx.fillStyle = f.isPlayer ? getHero(state.heroId).color : f.enemyDef?.color ?? "#84cc16";

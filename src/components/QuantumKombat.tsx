@@ -10,6 +10,12 @@ import {
   type EnemyClass,
 } from "@/game/data";
 import {
+  BOG_FACTIONS,
+  HERO_FACTIONS,
+  factionForEnemy,
+  tierLabel,
+} from "@/game/factions";
+import {
   createInitialState,
   preloadAssets,
   setHero,
@@ -25,7 +31,7 @@ import {
   type GameMode,
 } from "@/game/engine";
 
-const SPRITE_V = "bog400v1";
+const SPRITE_V = "bog400v2";
 type Screen = GameMode;
 type PendingMode = "arcade" | "versus" | null;
 
@@ -350,7 +356,7 @@ function MenuScreen({
         </h1>
         <p className="mt-3 max-w-lg text-sm text-muted">
           {HEROES.length} fighters · MK finishers · SF motion inputs · {BOG_CLASSES.length} swamp
-          grifters · Quantum Frog assists
+          grifters (ADL · SPLC · GOP · DNC · both sides) · Quantum Frog assists
         </p>
       </div>
       <div className="flex w-full max-w-sm flex-col gap-3">
@@ -384,6 +390,14 @@ function HeroSelect({
   onBack: () => void;
 }) {
   const hero = HEROES[selected] ?? HEROES[0];
+  const [heroFaction, setHeroFaction] = useState("all");
+  const heroList =
+    heroFaction === "all"
+      ? HEROES.map((h, i) => ({ h, i }))
+      : HEROES.map((h, i) => ({ h, i })).filter(({ h }) => {
+          const f = HERO_FACTIONS.find((x) => x.id === heroFaction);
+          return f ? f.match(h) : true;
+        });
   return (
     <div className="relative z-10 flex h-full flex-col gap-2 overflow-hidden p-2 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -406,10 +420,37 @@ function HeroSelect({
           </button>
         </div>
       </div>
+      <div className="flex flex-wrap gap-1">
+        <button
+          type="button"
+          onClick={() => setHeroFaction("all")}
+          className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
+            heroFaction === "all" ? "bg-primary text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
+          }`}
+        >
+          All ({HEROES.length})
+        </button>
+        {HERO_FACTIONS.map((f) => {
+          const n = HEROES.filter(f.match).length;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setHeroFaction(f.id)}
+              className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
+                heroFaction === f.id ? "text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
+              }`}
+              style={heroFaction === f.id ? { background: f.color } : undefined}
+            >
+              {f.label} ({n})
+            </button>
+          );
+        })}
+      </div>
 
       <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[1fr_260px]">
         <div className="grid grid-cols-3 content-start gap-1 overflow-y-auto sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
-          {HEROES.map((h, i) => (
+          {heroList.map(({ h, i }) => (
             <div
               key={h.id}
               data-hero={h.id}
@@ -505,15 +546,21 @@ function VersusSelect({
   onBack: () => void;
 }) {
   const [q, setQ] = useState("");
+  const [faction, setFaction] = useState("all");
   const list = [...BOG_CLASSES, FINAL_BOSS];
-  const filtered = q.trim()
-    ? list
-        .map((e, i) => ({ e, i }))
-        .filter(({ e }) =>
-          `${e.name} ${e.title} ${e.specialName}`.toLowerCase().includes(q.toLowerCase()),
-        )
-    : list.map((e, i) => ({ e, i }));
+  const filtered = list
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => {
+      if (faction !== "all") {
+        const f = BOG_FACTIONS.find((x) => x.id === faction);
+        if (f && !f.titles.includes(e.title) && e.id !== "omega_grift_lord") return false;
+      }
+      if (!q.trim()) return true;
+      const qq = q.toLowerCase();
+      return `${e.name} ${e.title} ${e.specialName} ${e.bio}`.toLowerCase().includes(qq);
+    });
   const enemy = list[selected] ?? list[0];
+  const fac = factionForEnemy(enemy);
   return (
     <div className="relative z-10 flex h-full flex-col gap-2 overflow-hidden p-2 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -529,6 +576,34 @@ function VersusSelect({
             Back
           </button>
         </div>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        <button
+          type="button"
+          onClick={() => setFaction("all")}
+          className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
+            faction === "all" ? "bg-primary text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
+          }`}
+        >
+          All ({list.length})
+        </button>
+        {BOG_FACTIONS.map((f) => {
+          const n = list.filter((e) => f.titles.includes(e.title)).length;
+          if (!n) return null;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFaction(f.id)}
+              className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
+                faction === f.id ? "text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
+              }`}
+              style={faction === f.id ? { background: f.color } : undefined}
+            >
+              {f.label} ({n})
+            </button>
+          );
+        })}
       </div>
       <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[1fr_260px]">
         <div className="grid grid-cols-4 content-start gap-1 overflow-y-auto sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8">
@@ -555,23 +630,35 @@ function VersusSelect({
               >
                 {e.name}
               </span>
-              <span className="text-[7px] text-muted">T{e.tier}</span>
+              <span className="text-[7px] text-muted">
+                T{e.tier} · {tierLabel(e.tier)}
+              </span>
             </button>
           ))}
         </div>
-        <div className="panel-glass flex flex-col rounded-xl p-3">
+        <div className="panel-glass flex flex-col overflow-y-auto rounded-xl p-3">
           <h3 className="font-display text-sm" style={{ color: enemy.color }}>
             {enemy.name}
           </h3>
-          <p className="text-[10px] text-primary">{enemy.title}</p>
+          <p className="text-[10px] text-primary">
+            {enemy.title} · {fac.label} · T{enemy.tier} {tierLabel(enemy.tier)}
+          </p>
           <img
             src={`${enemy.sprite}?v=${SPRITE_V}`}
             alt=""
             className="mx-auto my-2 h-44 w-full object-contain object-bottom sm:h-48"
             crossOrigin="anonymous"
           />
-          <p className="text-[11px] text-muted">{enemy.bio}</p>
-          <p className="mt-2 text-[10px] text-muted">Special: {enemy.specialName}</p>
+          <p className="text-[11px] leading-snug text-muted">{enemy.bio}</p>
+          <div className="mt-2 rounded-md bg-primary/10 p-2">
+            <p className="font-display text-[10px] text-primary">SIGNATURE MOVE</p>
+            <p className="font-display text-sm" style={{ color: enemy.color }}>
+              {enemy.specialName}
+            </p>
+            <p className="mt-1 text-[10px] text-muted">
+              Light · Heavy · Kick · Super · Aggro {Math.round(enemy.aggression * 100)}%
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => onFight(enemy)}
@@ -595,32 +682,66 @@ function RosterScreen({
   onBack: () => void;
 }) {
   const [q, setQ] = useState("");
+  const [faction, setFaction] = useState("all");
   const list = [...BOG_CLASSES, FINAL_BOSS];
-  const filtered = q.trim()
-    ? list
-        .map((e, i) => ({ e, i }))
-        .filter(({ e }) =>
-          `${e.name} ${e.title} ${e.specialName} ${e.bio}`.toLowerCase().includes(q.toLowerCase()),
-        )
-    : list.map((e, i) => ({ e, i }));
+  const filtered = list
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => {
+      if (faction !== "all") {
+        const f = BOG_FACTIONS.find((x) => x.id === faction);
+        if (f && !f.titles.includes(e.title) && e.id !== "omega_grift_lord") return false;
+      }
+      if (!q.trim()) return true;
+      const qq = q.toLowerCase();
+      return `${e.name} ${e.title} ${e.specialName} ${e.bio}`.toLowerCase().includes(qq);
+    });
   const enemy = list[selected] ?? list[0];
+  const fac = factionForEnemy(enemy);
   return (
     <div className="relative z-10 flex h-full flex-col gap-2 overflow-hidden p-2 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-lg text-primary sm:text-xl">
-          BOG ROSTER — {BOG_CLASSES.length} GRIFTERS
+          BOG ROSTER — {BOG_CLASSES.length} GRIFTERS · 10 FACTIONS
         </h2>
         <div className="flex flex-1 items-center justify-end gap-2">
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search ADL, GOP, SPLC…"
+            placeholder="Search or pick a faction…"
             className="w-36 rounded-md border border-border bg-bg/60 px-2 py-1 text-xs sm:w-48"
           />
           <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">
             Back
           </button>
         </div>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        <button
+          type="button"
+          onClick={() => setFaction("all")}
+          className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
+            faction === "all" ? "bg-primary text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
+          }`}
+        >
+          All ({list.length})
+        </button>
+        {BOG_FACTIONS.map((f) => {
+          const n = list.filter((e) => f.titles.includes(e.title)).length;
+          if (!n) return null;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFaction(f.id)}
+              className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
+                faction === f.id ? "text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
+              }`}
+              style={faction === f.id ? { background: f.color } : undefined}
+            >
+              {f.label} ({n})
+            </button>
+          );
+        })}
       </div>
       <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[1fr_280px]">
         <div className="grid grid-cols-4 content-start gap-1 overflow-y-auto sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8">
@@ -646,6 +767,7 @@ function RosterScreen({
               >
                 {e.name}
               </span>
+              <span className="text-[7px] text-muted">T{e.tier}</span>
             </button>
           ))}
         </div>
@@ -654,7 +776,7 @@ function RosterScreen({
             {enemy.name}
           </h3>
           <p className="text-[10px] text-primary">
-            {enemy.title} · Tier {enemy.tier}
+            {enemy.title} · {fac.label} · Tier {enemy.tier} ({tierLabel(enemy.tier)})
           </p>
           <img
             src={`${enemy.sprite}?v=${SPRITE_V}`}
@@ -662,14 +784,19 @@ function RosterScreen({
             className="mx-auto my-2 h-48 w-full object-contain object-bottom"
             crossOrigin="anonymous"
           />
-          <p className="text-xs text-muted">{enemy.bio}</p>
+          <p className="text-xs leading-snug text-muted">{enemy.bio}</p>
           <div className="mt-2 grid grid-cols-2 gap-1 text-[10px]">
             <div>HP {enemy.maxHp}</div>
             <div>SPD {enemy.speed}</div>
             <div>DMG ×{enemy.damage}</div>
             <div>DEF ×{enemy.defense}</div>
           </div>
-          <p className="mt-2 text-[11px] text-primary">Special: {enemy.specialName}</p>
+          <div className="mt-2 rounded-md bg-primary/10 p-2">
+            <p className="font-display text-[10px] text-primary">SIGNATURE MOVE</p>
+            <p className="font-display text-sm" style={{ color: enemy.color }}>
+              {enemy.specialName}
+            </p>
+          </div>
         </div>
       </div>
     </div>

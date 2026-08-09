@@ -125,8 +125,10 @@ export function QuantumKombat() {
   const goMenu = () => {
     stateRef.current.mode = "menu";
     stateRef.current.paused = false;
+    stateRef.current.roundOver = false;
     setScreen("menu");
     setPending(null);
+    tick((n) => n + 1);
   };
 
   const confirmHero = () => {
@@ -340,7 +342,7 @@ function MenuScreen({
   onHelp: () => void;
 }) {
   return (
-    <div className="relative z-10 flex h-full flex-col items-center justify-center gap-6 px-4">
+    <div className="relative z-10 flex h-full flex-col items-center justify-center gap-6 bg-bg px-4">
       <div className="text-center">
         <p className="font-display text-xs tracking-[0.3em] text-primary">GREEN FROG LABS</p>
         <h1 className="mt-2 font-display text-4xl font-extrabold text-glow text-fg sm:text-6xl">

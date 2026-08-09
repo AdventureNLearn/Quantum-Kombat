@@ -30,11 +30,25 @@ import {
   onKeyUp,
   update,
   render,
+  setKeybinds,
+  setMobileView,
   type FightState,
   type GameMode,
 } from "@/game/engine";
+import { boundsForSpriteUrl } from "@/game/spriteBounds";
+import {
+  type ActionId,
+  type KeybindMap,
+  ACTION_LABELS,
+  REBINDABLE_ACTIONS,
+  codeDisplay,
+  loadKeybinds,
+  saveKeybinds,
+  resetKeybinds,
+  DEFAULT_KEYBINDS,
+} from "@/game/keybinds";
 
-const SPRITE_V = "bogPolish10v1";
+const SPRITE_V = "opaqueFix1";
 type Screen = GameMode;
 type PendingMode = "arcade" | "versus" | null;
 
@@ -64,7 +78,129 @@ const nameTextStyle = (hex: string): CSSProperties => ({
   fontWeight: 700,
 });
 
+/**
+ * Portrait that measures the character's opaque content box and scales that
+ * content to fully fit a fixed card slot (contain + bottom bias). Combat still
+ * uses full-frame sprites so fighters can vary in on-arena size.
+ */
+function FitPortrait({
+  src,
+  alt = "",
+  className = "",
+}: {
+  src: string;
+  alt?: string;
+  className?: string;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const canvas = canvasRef.current;
+    if (!wrap || !canvas) return;
+
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+
+    const paint = () => {
+      if (cancelled || !img.naturalWidth) return;
+      const rect = wrap.getBoundingClientRect();
+      const cssW = Math.max(1, Math.floor(rect.width));
+      const cssH = Math.max(1, Math.floor(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(cssW * dpr);
+      canvas.height = Math.floor(cssH * dpr);
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      let x0 = 0;
+      let y0 = 0;
+      let x1 = iw - 1;
+      let y1 = ih - 1;
+      const known = boundsForSpriteUrl(src);
+      if (known) {
+        [x0, y0, x1, y1] = known;
+      }
+      // pad content slightly so hair/weapons aren't flush with card edge
+      const pad = Math.max(2, Math.round(Math.min(iw, ih) * 0.02));
+      x0 = Math.max(0, x0 - pad);
+      y0 = Math.max(0, y0 - pad);
+      x1 = Math.min(iw - 1, x1 + pad);
+      y1 = Math.min(ih - 1, y1 + pad);
+      const cw = x1 - x0 + 1;
+      const ch = y1 - y0 + 1;
+      const inset = 2;
+      const availW = cssW - inset * 2;
+      const availH = cssH - inset * 2;
+      const scale = Math.min(availW / cw, availH / ch);
+      const dw = cw * scale;
+      const dh = ch * scale;
+      const dx = (cssW - dw) / 2;
+      // bottom-align content inside the card so feet sit on the card floor
+      const dy = cssH - inset - dh;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, x0, y0, cw, ch, dx, dy, dw, dh);
+    };
+
+    img.onload = () => paint();
+    img.src = src.includes("?") ? src : `${src}?v=${SPRITE_V}`;
+
+    const ro = new ResizeObserver(() => paint());
+    ro.observe(wrap);
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
+  }, [src]);
+
+  return (
+    <div ref={wrapRef} className={`relative overflow-hidden ${className}`}>
+      <canvas
+        ref={canvasRef}
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        aria-label={alt || undefined}
+        role={alt ? "img" : undefined}
+      />
+      {alt ? <span className="sr-only">{alt}</span> : null}
+    </div>
+  );
+}
+
+/** Touch device + orientation for fight layout (landscape-first fighters). */
+function useFightLayout() {
+  const [layout, setLayout] = useState({
+    touch: false,
+    portrait: true,
+    landscape: false,
+  });
+  useEffect(() => {
+    const apply = () => {
+      const touch =
+        window.matchMedia("(pointer: coarse)").matches ||
+        window.matchMedia("(hover: none)").matches ||
+        window.innerWidth < 900;
+      const portrait = window.innerHeight >= window.innerWidth;
+      setLayout({ touch, portrait, landscape: !portrait });
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    window.addEventListener("orientationchange", apply);
+    return () => {
+      window.removeEventListener("resize", apply);
+      window.removeEventListener("orientationchange", apply);
+    };
+  }, []);
+  return layout;
+}
 
 function readAnlUnlocked(): boolean {
   try {
@@ -82,11 +218,38 @@ export function QuantumKombat() {
   const [selected, setSelected] = useState(0);
   const [pending, setPending] = useState<PendingMode>(null);
   const [showHelp, setShowHelp] = useState(false);
+  const [showKeys, setShowKeys] = useState(false);
   const [anlUnlocked, setAnlUnlocked] = useState(false);
+  const [keybinds, setKeybindsUi] = useState<KeybindMap>(() => {
+    try {
+      return loadKeybinds();
+    } catch {
+      return { ...DEFAULT_KEYBINDS };
+    }
+  });
+  const fightLayout = useFightLayout();
+  const isTouchUi = fightLayout.touch;
+  const isPortrait = fightLayout.portrait;
+  const touchUiRef = useRef(isTouchUi);
+  touchUiRef.current = isTouchUi;
   const [, tick] = useState(0);
 
   useEffect(() => {
     setAnlUnlocked(readAnlUnlocked());
+  }, []);
+
+  useEffect(() => {
+    setKeybinds(stateRef.current, keybinds);
+  }, [keybinds]);
+
+  useEffect(() => {
+    setMobileView(stateRef.current, isTouchUi);
+  }, [isTouchUi, screen]);
+
+  const applyKeybinds = useCallback((next: KeybindMap) => {
+    saveKeybinds(next);
+    setKeybindsUi(next);
+    setKeybinds(stateRef.current, next);
   }, []);
 
   const roster = visibleHeroes(anlUnlocked);
@@ -134,6 +297,8 @@ export function QuantumKombat() {
       last = now;
       const st = stateRef.current;
       if (st.mode === "fight") {
+        st.mobileView = touchUiRef.current;
+        if (typeof window !== "undefined") (window as unknown as { __qkMobile?: boolean }).__qkMobile = st.mobileView;
         update(st, dt);
         const canvas = canvasRef.current;
         if (canvas) {
@@ -162,6 +327,7 @@ export function QuantumKombat() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (showKeys) return; // rebinding modal captures keys
       if (stateRef.current.mode !== "fight") return;
       onKeyDown(stateRef.current, e.code, e.key);
       e.preventDefault();
@@ -170,13 +336,21 @@ export function QuantumKombat() {
       if (stateRef.current.mode !== "fight") return;
       onKeyUp(stateRef.current, e.code, e.key);
     };
+    const clear = () => {
+      stateRef.current.keys = {};
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clear();
+    });
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
     };
-  }, []);
+  }, [showKeys]);
 
   const setTouch = useCallback((k: keyof FightState["touch"], v: boolean) => {
     stateRef.current.touch[k] = v;
@@ -346,27 +520,96 @@ export function QuantumKombat() {
       )}
 
       {showCanvas && (
-        <>
-          <canvas
-            ref={canvasRef}
-            width={1280}
-            height={720}
-            className="mx-auto max-h-[min(72dvh,720px)] w-full max-w-6xl touch-none object-contain"
-          />
-          <TouchPad
-            on={(k, v) => setTouch(k, v)}
-            paused={stateRef.current.paused}
-            onPause={() => {
-              stateRef.current.paused = !stateRef.current.paused;
-              tick((n) => n + 1);
-            }}
-            onHelp={() => setShowHelp(true)}
-            onMenu={goMenu}
-          />
-        </>
+        <div
+          className={`absolute inset-0 z-10 flex bg-[#05080f] ${
+            isTouchUi && isPortrait ? "flex-col" : "flex-col"
+          }`}
+        >
+          {/*
+            Landscape-first 16:9 fighter layout:
+            - Desktop / landscape: FIT (object-contain) the designed arena — never stretch or re-zoom.
+            - Portrait touch: cabinet mode — true 16:9 strip by width, pad docked below (honest letterbox).
+          */}
+          <div
+            className={`relative min-h-0 flex-1 ${
+              isTouchUi && isPortrait
+                ? "flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,_#0c1a28_0%,_#05080f_70%)]"
+                : "flex items-center justify-center"
+            }`}
+          >
+            <canvas
+              ref={canvasRef}
+              width={1280}
+              height={720}
+              className={
+                isTouchUi && isPortrait
+                  ? "w-full max-w-full touch-none object-contain shadow-[0_0_40px_rgba(34,211,238,0.12)]"
+                  : isTouchUi
+                    ? "h-full w-full touch-none object-contain"
+                    : "mx-auto h-full w-full max-w-7xl touch-none object-contain"
+              }
+              style={
+                isTouchUi && isPortrait
+                  ? { aspectRatio: "16 / 9", height: "auto", maxHeight: "100%" }
+                  : undefined
+              }
+            />
+            {!isTouchUi && (
+              <DesktopFightChrome
+                keybinds={keybinds}
+                paused={stateRef.current.paused}
+                onPause={() => {
+                  stateRef.current.paused = !stateRef.current.paused;
+                  tick((n) => n + 1);
+                }}
+                onHelp={() => setShowHelp(true)}
+                onKeys={() => setShowKeys(true)}
+                onMenu={goMenu}
+              />
+            )}
+            {isTouchUi && (
+              <MobileFightTopBar
+                paused={stateRef.current.paused}
+                portrait={isPortrait}
+                onPause={() => {
+                  stateRef.current.paused = !stateRef.current.paused;
+                  tick((n) => n + 1);
+                }}
+                onHelp={() => setShowHelp(true)}
+                onKeys={() => setShowKeys(true)}
+                onMenu={goMenu}
+              />
+            )}
+            {isTouchUi && isPortrait && (
+              <p className="pointer-events-none absolute bottom-1 left-0 right-0 text-center font-mono text-[9px] tracking-wide text-muted/70">
+                ROTATE FOR FULL ARENA · 16:9 CABINET MODE
+              </p>
+            )}
+          </div>
+          {isTouchUi && (
+            <MobileArcadePad on={(k, v) => setTouch(k, v)} landscape={!isPortrait} />
+          )}
+        </div>
       )}
 
-      {showHelp && <HelpModal hero={hero} onClose={() => setShowHelp(false)} />}
+      {showHelp && (
+        <HelpModal
+          hero={hero}
+          keybinds={keybinds}
+          onClose={() => setShowHelp(false)}
+          onOpenKeys={() => {
+            setShowHelp(false);
+            setShowKeys(true);
+          }}
+        />
+      )}
+      {showKeys && (
+        <KeybindModal
+          keybinds={keybinds}
+          onChange={applyKeybinds}
+          onClose={() => setShowKeys(false)}
+        />
+      )}
     </div>
   );
 }
@@ -597,14 +840,11 @@ function HeroSelect({
                 selected === i ? "ring-2 ring-primary" : "hover:border-primary"
               } ${h.id === SECRET_HERO_ID ? "ring-1 ring-accent/40" : ""}`}
             >
-              <div className="flex h-24 w-full items-end justify-center rounded-md bg-gradient-to-b from-slate-600/40 to-slate-900/80 sm:h-28">
-                <img
-                  src={`${h.sprites.idle}?v=${SPRITE_V}`}
-                  alt={h.name}
-                  className="h-full w-full object-contain object-bottom"
-                  crossOrigin="anonymous"
-                />
-              </div>
+              <FitPortrait
+                src={`${h.sprites.idle}?v=${SPRITE_V}`}
+                alt={h.name}
+                className="h-24 w-full rounded-md bg-gradient-to-b from-slate-600/40 to-slate-900/80 sm:h-28"
+              />
               <h3
                 className="mt-0.5 line-clamp-2 text-center font-display text-[10px] leading-tight text-fg sm:text-[11px]"
                 style={nameTextStyle(h.color)}
@@ -636,11 +876,10 @@ function HeroSelect({
             {hero.name}
           </h3>
           <p className="text-[10px] text-primary">{hero.title}</p>
-          <img
+          <FitPortrait
             src={`${hero.sprites.idle}?v=${SPRITE_V}`}
             alt=""
-            className="mx-auto my-2 h-48 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70 object-contain object-bottom sm:h-56"
-            crossOrigin="anonymous"
+            className="mx-auto my-2 h-48 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70 sm:h-56"
           />
           <p className="text-xs text-muted">{hero.description}</p>
           <p className="mt-2 text-[10px] italic text-muted/80">{hero.personality}</p>
@@ -751,15 +990,11 @@ function VersusSelect({
                 selected === i ? "ring-2 ring-primary" : ""
               }`}
             >
-              <div className="flex h-20 w-full items-end justify-center rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75 sm:h-24">
-                <img
-                  src={`${e.sprite}?v=${SPRITE_V}`}
-                  alt={e.name}
-                  className="h-full w-full object-contain object-bottom"
-                  loading="lazy"
-                  crossOrigin="anonymous"
-                />
-              </div>
+              <FitPortrait
+                src={`${e.sprite}?v=${SPRITE_V}`}
+                alt={e.name}
+                className="h-20 w-full rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75 sm:h-24"
+              />
               <span
                 className="mt-0.5 line-clamp-2 text-center font-display text-[10px] leading-tight text-fg"
                 style={nameTextStyle(e.color)}
@@ -779,11 +1014,10 @@ function VersusSelect({
           <p className="text-[10px] text-primary">
             {enemy.title} · {fac.label} · T{enemy.tier} {tierLabel(enemy.tier)}
           </p>
-          <img
+          <FitPortrait
             src={`${enemy.sprite}?v=${SPRITE_V}`}
             alt=""
-            className="mx-auto my-2 h-44 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70 object-contain object-bottom sm:h-48"
-            crossOrigin="anonymous"
+            className="mx-auto my-2 h-44 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70 sm:h-48"
           />
           <div className="rounded-md border border-accent/25 bg-accent/5 p-2">
             <p className="font-display text-[9px] tracking-[0.18em] text-accent">GAFFE FILE</p>
@@ -893,15 +1127,11 @@ function RosterScreen({
                 selected === i ? "ring-2 ring-primary" : ""
               }`}
             >
-              <div className="flex h-20 w-full items-end justify-center rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75 sm:h-24">
-                <img
-                  src={`${e.sprite}?v=${SPRITE_V}`}
-                  alt={e.name}
-                  className="h-full w-full object-contain object-bottom"
-                  loading="lazy"
-                  crossOrigin="anonymous"
-                />
-              </div>
+              <FitPortrait
+                src={`${e.sprite}?v=${SPRITE_V}`}
+                alt={e.name}
+                className="h-20 w-full rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75 sm:h-24"
+              />
               <span
                 className="mt-0.5 line-clamp-2 text-center font-display text-[10px] leading-tight text-fg"
                 style={nameTextStyle(e.color)}
@@ -919,11 +1149,10 @@ function RosterScreen({
           <p className="text-[10px] text-primary">
             {enemy.title} · {fac.label} · Tier {enemy.tier} ({tierLabel(enemy.tier)})
           </p>
-          <img
+          <FitPortrait
             src={`${enemy.sprite}?v=${SPRITE_V}`}
             alt=""
-            className="mx-auto my-2 h-48 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70 object-contain object-bottom"
-            crossOrigin="anonymous"
+            className="mx-auto my-2 h-48 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70"
           />
           <div className="rounded-md border border-accent/25 bg-accent/5 p-2">
             <p className="font-display text-[9px] tracking-[0.18em] text-accent">GAFFE FILE</p>
@@ -986,36 +1215,32 @@ function EndScreen({
   );
 }
 
-function TouchPad({
-  on,
+/** Desktop: chrome only — no fake keyboard touch buttons. */
+function DesktopFightChrome({
+  keybinds,
   paused,
   onPause,
   onHelp,
+  onKeys,
   onMenu,
 }: {
-  on: (k: keyof FightState["touch"], v: boolean) => void;
+  keybinds: KeybindMap;
   paused: boolean;
   onPause: () => void;
   onHelp: () => void;
+  onKeys: () => void;
   onMenu: () => void;
 }) {
-  const press = (k: keyof FightState["touch"]) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      e.preventDefault();
-      (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-      on(k, true);
-    },
-    onPointerUp: () => on(k, false),
-    onPointerCancel: () => on(k, false),
-    onPointerLeave: () => on(k, false),
-  });
   const btn =
-    "select-none rounded-lg border border-border/60 bg-card/70 px-3 py-2 font-display text-xs text-fg active:bg-primary/30 sm:px-4 sm:py-3 sm:text-sm";
+    "select-none rounded-lg border border-border/60 bg-card/70 px-3 py-2 font-display text-xs text-fg active:bg-primary/30";
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-2 sm:p-3">
+    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-3">
       <div className="pointer-events-auto flex justify-end gap-2">
         <button type="button" className={btn} onClick={onHelp}>
           ?
+        </button>
+        <button type="button" className={btn} onClick={onKeys}>
+          KEYS
         </button>
         <button type="button" className={btn} onClick={onPause}>
           {paused ? "▶" : "❚❚"}
@@ -1024,49 +1249,202 @@ function TouchPad({
           ☰
         </button>
       </div>
-      <div className="pointer-events-auto flex items-end justify-between gap-2">
-        <div className="grid grid-cols-3 gap-1">
-          <div />
-          <button type="button" className={btn} {...press("up")}>
-            ↑
-          </button>
-          <div />
-          <button type="button" className={btn} {...press("left")}>
-            ←
-          </button>
-          <button type="button" className={btn} {...press("down")}>
-            ↓
-          </button>
-          <button type="button" className={btn} {...press("right")}>
-            →
-          </button>
-        </div>
-        <div className="grid grid-cols-3 gap-1">
-          <button type="button" className={btn} {...press("frog")}>
-            U
-          </button>
-          <button type="button" className={btn} {...press("special")}>
-            I
-          </button>
-          <button type="button" className={btn} {...press("disc")}>
-            ●
-          </button>
-          <button type="button" className={btn} {...press("light")}>
-            J
-          </button>
-          <button type="button" className={btn} {...press("heavy")}>
-            K
-          </button>
-          <button type="button" className={btn} {...press("kick")}>
-            L
-          </button>
-        </div>
+      <div className="pointer-events-none mx-auto max-w-xl rounded-lg border border-border/40 bg-black/45 px-3 py-1.5 text-center font-mono text-[10px] text-muted sm:text-xs">
+        {codeDisplay(keybinds.left)}/{codeDisplay(keybinds.right)} move · {codeDisplay(keybinds.up)} jump ·{" "}
+        {codeDisplay(keybinds.down)} block · {codeDisplay(keybinds.light)}
+        {codeDisplay(keybinds.heavy)}
+        {codeDisplay(keybinds.kick)} punch/kick · {codeDisplay(keybinds.special)} special ·{" "}
+        {codeDisplay(keybinds.assist)} assist
       </div>
     </div>
   );
 }
 
-function HelpModal({ hero, onClose }: { hero: FighterDef; onClose: () => void }) {
+function MobileFightTopBar({
+  paused,
+  portrait,
+  onPause,
+  onHelp,
+  onKeys,
+  onMenu,
+}: {
+  paused: boolean;
+  portrait: boolean;
+  onPause: () => void;
+  onHelp: () => void;
+  onKeys: () => void;
+  onMenu: () => void;
+}) {
+  const chrome =
+    "select-none rounded-full border border-primary/35 bg-black/65 px-2.5 py-1.5 font-display text-[10px] text-fg backdrop-blur-sm active:bg-primary/25 sm:text-[11px]";
+  return (
+    <div
+      className={`pointer-events-none absolute z-20 flex gap-1.5 ${
+        portrait
+          ? "inset-x-0 top-0 justify-end p-2 pt-[max(0.4rem,env(safe-area-inset-top))]"
+          : "right-2 top-2 flex-col items-end pt-[max(0.25rem,env(safe-area-inset-top))]"
+      }`}
+    >
+      <div className={`pointer-events-auto flex gap-1.5 ${portrait ? "" : "flex-col"}`}>
+        <button type="button" className={chrome} onClick={onHelp}>
+          ?
+        </button>
+        <button type="button" className={chrome} onClick={onKeys}>
+          KEYS
+        </button>
+        <button type="button" className={chrome} onClick={onPause}>
+          {paused ? "▶" : "❚❚"}
+        </button>
+        <button type="button" className={chrome} onClick={onMenu}>
+          ☰
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Arcade pad — separate from keyboard.
+ * Portrait: docked under true 16:9 cabinet stage (thumbs at bottom).
+ * Landscape: side rails left (D-pad) / right (faces) so the 16:9 arena stays FIT-centered.
+ */
+function MobileArcadePad({
+  on,
+  landscape,
+}: {
+  on: (k: keyof FightState["touch"], v: boolean) => void;
+  landscape: boolean;
+}) {
+  const hold = (k: keyof FightState["touch"]) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      on(k, true);
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      e.preventDefault();
+      on(k, false);
+    },
+    onPointerCancel: () => on(k, false),
+  });
+  const tap = (k: keyof FightState["touch"]) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      on(k, true);
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      e.preventDefault();
+      on(k, false);
+    },
+    onPointerCancel: () => on(k, false),
+  });
+
+  const dpad = landscape
+    ? "flex h-11 w-11 items-center justify-center rounded-xl border-2 border-cyan-400/55 bg-gradient-to-b from-slate-700/95 to-slate-950 text-sm font-bold text-cyan-100 shadow-md active:scale-95"
+    : "flex h-14 w-14 items-center justify-center rounded-xl border-2 border-cyan-400/55 bg-gradient-to-b from-slate-700/95 to-slate-950 text-base font-bold text-cyan-100 shadow-md active:scale-95";
+  const face = (color: string) =>
+    landscape
+      ? `flex h-11 w-11 flex-col items-center justify-center rounded-full border-2 ${color} bg-gradient-to-b from-slate-700/95 to-slate-950 text-[8px] font-display font-bold leading-none text-white shadow-md active:scale-95`
+      : `flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 ${color} bg-gradient-to-b from-slate-700/95 to-slate-950 text-[10px] font-display font-bold leading-none text-white shadow-md active:scale-95`;
+
+  const dpadBlock = (
+    <div className="grid grid-cols-3 gap-1 rounded-2xl border border-border/40 bg-black/55 p-1.5 backdrop-blur-sm">
+      <div />
+      <button type="button" className={dpad} aria-label="Jump" {...hold("up")}>
+        ▲
+      </button>
+      <div />
+      <button type="button" className={dpad} aria-label="Left" {...hold("left")}>
+        ◀
+      </button>
+      <button type="button" className={dpad} aria-label="Block" {...hold("down")}>
+        ▼
+      </button>
+      <button type="button" className={dpad} aria-label="Right" {...hold("right")}>
+        ▶
+      </button>
+    </div>
+  );
+
+  const faceBlock = (
+    <div className="rounded-2xl border border-border/40 bg-black/55 p-1.5 backdrop-blur-sm">
+      <div className="grid grid-cols-3 gap-1.5">
+        <button type="button" className={face("border-lime-400/60")} aria-label="Assist" {...tap("frog")}>
+          ASSIST
+        </button>
+        <button type="button" className={face("border-violet-400/60")} aria-label="Special" {...tap("special")}>
+          SP
+        </button>
+        <button type="button" className={face("border-amber-400/60")} aria-label="Wave" {...tap("disc")}>
+          WAVE
+        </button>
+        <button type="button" className={face("border-sky-400/70")} aria-label="Light" {...tap("light")}>
+          LP
+        </button>
+        <button type="button" className={face("border-rose-400/70")} aria-label="Heavy" {...tap("heavy")}>
+          HP
+        </button>
+        <button type="button" className={face("border-orange-400/70")} aria-label="Kick" {...tap("kick")}>
+          KICK
+        </button>
+      </div>
+    </div>
+  );
+
+  if (landscape) {
+    // Side rails — arena stays true 16:9 FIT in the center
+    return (
+      <div className="pointer-events-none absolute inset-0 z-20" style={{ touchAction: "none" }}>
+        <div className="pointer-events-auto absolute bottom-3 left-2 flex flex-col justify-end pl-[max(0.25rem,env(safe-area-inset-left))]">
+          {dpadBlock}
+        </div>
+        <div className="pointer-events-auto absolute bottom-3 right-2 flex flex-col justify-end pr-[max(0.25rem,env(safe-area-inset-right))]">
+          {faceBlock}
+        </div>
+      </div>
+    );
+  }
+
+  // Portrait cabinet: big pad under the letterboxed 16:9 stage
+  return (
+    <div
+      className="pointer-events-auto z-20 shrink-0 border-t border-cyan-500/15 bg-gradient-to-t from-black via-[#070d16] to-[#0a1220] px-3 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      style={{ touchAction: "none" }}
+    >
+      <div className="mx-auto flex max-w-md items-end justify-between gap-3">
+        {dpadBlock}
+        {faceBlock}
+      </div>
+    </div>
+  );
+}
+
+function HelpModal({
+  hero,
+  keybinds,
+  onClose,
+  onOpenKeys,
+}: {
+  hero: FighterDef;
+  keybinds: KeybindMap;
+  onClose: () => void;
+  onOpenKeys: () => void;
+}) {
+  const list = [
+    { name: "Move", keys: `${codeDisplay(keybinds.left)} / ${codeDisplay(keybinds.right)}` },
+    { name: "Jump", keys: codeDisplay(keybinds.up) },
+    { name: "Crouch / Block", keys: codeDisplay(keybinds.down) },
+    { name: "Light Punch", keys: codeDisplay(keybinds.light) },
+    { name: "Heavy Punch", keys: codeDisplay(keybinds.heavy) },
+    { name: "Kick", keys: codeDisplay(keybinds.kick) },
+    { name: "Special", keys: codeDisplay(keybinds.special) },
+    { name: "Frog Assist", keys: codeDisplay(keybinds.assist) },
+    { name: "Quick Wave", keys: codeDisplay(keybinds.wave) },
+    { name: "Pause", keys: `${codeDisplay(keybinds.pause)} / Esc` },
+  ];
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div className="panel-glass max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl p-4">
@@ -1076,7 +1454,16 @@ function HelpModal({ hero, onClose }: { hero: FighterDef; onClose: () => void })
             Close
           </button>
         </div>
-        <div className="space-y-1">
+        <div className="mb-3 space-y-1">
+          {list.map((c) => (
+            <div key={c.name} className="flex justify-between gap-3 text-sm">
+              <span style={nameTextStyle(hero.color)}>{c.name}</span>
+              <span className="font-mono text-muted">{c.keys}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mb-3 space-y-1 border-t border-border/60 pt-3">
+          <div className="mb-1 text-xs font-display text-primary/80">HERO SPECIALS</div>
           {comboListForHero(hero).map((c) => (
             <div key={c.name + c.keys} className="flex justify-between gap-3 text-sm">
               <span style={nameTextStyle(hero.color)}>{c.name}</span>
@@ -1084,10 +1471,101 @@ function HelpModal({ hero, onClose }: { hero: FighterDef; onClose: () => void })
             </div>
           ))}
         </div>
-        <p className="mt-4 text-xs text-muted">
-          Arcade is a curated 20-fight climb. Versus unlocks all {BOG_CLASSES.length} bog
-          challengers. Search the roster. Finish them.
+        <button
+          type="button"
+          onClick={onOpenKeys}
+          className="mb-3 w-full rounded-lg border border-primary/40 bg-primary/10 py-2 font-display text-sm text-primary"
+        >
+          EDIT KEYBOARD BINDS
+        </button>
+        <p className="text-xs text-muted">
+          On phones, use the arcade pad (D-pad + LP/HP/KICK). Keyboard binds only apply to keyboards —
+          remap anytime. Arcade is a curated 20-fight climb. Versus unlocks all {BOG_CLASSES.length} bog
+          challengers.
         </p>
+      </div>
+    </div>
+  );
+}
+
+function KeybindModal({
+  keybinds,
+  onChange,
+  onClose,
+}: {
+  keybinds: KeybindMap;
+  onChange: (m: KeybindMap) => void;
+  onClose: () => void;
+}) {
+  const [listening, setListening] = useState<ActionId | null>(null);
+  const [draft, setDraft] = useState<KeybindMap>({ ...keybinds });
+
+  useEffect(() => {
+    if (!listening) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.code === "Escape") {
+        setListening(null);
+        return;
+      }
+      // refuse modifier-only
+      if (["ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight", "MetaLeft", "MetaRight"].includes(e.code)) {
+        return;
+      }
+      const next = { ...draft, [listening]: e.code };
+      setDraft(next);
+      onChange(next);
+      setListening(null);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [listening, draft, onChange]);
+
+  return (
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+      <div className="panel-glass max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="font-display text-lg text-primary">KEYBOARD BINDS</h3>
+          <button type="button" onClick={onClose} className="rounded border border-border px-2 py-1 text-sm">
+            Done
+          </button>
+        </div>
+        <p className="mb-3 text-xs text-muted">
+          Tap a row, then press a key. Arrow keys always work for movement. Mobile arcade pad is separate and
+          unaffected.
+        </p>
+        <div className="space-y-1.5">
+          {REBINDABLE_ACTIONS.map((action) => (
+            <button
+              key={action}
+              type="button"
+              onClick={() => setListening(action)}
+              className={`flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left text-sm transition ${
+                listening === action
+                  ? "border-primary bg-primary/20 text-primary"
+                  : "border-border/70 bg-card/50 hover:border-primary/40"
+              }`}
+            >
+              <span>{ACTION_LABELS[action]}</span>
+              <span className="font-mono font-bold text-accent">
+                {listening === action ? "PRESS KEY…" : codeDisplay(draft[action])}
+              </span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="mt-4 w-full rounded-lg border border-border py-2 text-sm text-muted hover:text-fg"
+          onClick={() => {
+            const next = resetKeybinds();
+            setDraft(next);
+            onChange(next);
+            setListening(null);
+          }}
+        >
+          Reset to defaults
+        </button>
       </div>
     </div>
   );

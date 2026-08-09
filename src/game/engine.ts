@@ -11,6 +11,16 @@ import {
   movesForHero,
   HEROES,
 } from "./data";
+import {
+  type ActionId,
+  type KeybindMap,
+  DEFAULT_KEYBINDS,
+  isActionHeld,
+  actionForCode,
+  loadKeybinds,
+} from "./keybinds";
+
+export type AttackAction = "light" | "heavy" | "kick" | "special" | "assist" | "wave" | "fatality";
 
 export type GameMode =
   | "menu"
@@ -111,6 +121,7 @@ export interface FightState {
   inputBuffer: string[];
   bufferTimer: number;
   keys: Record<string, boolean>;
+  keybinds: KeybindMap;
   touch: {
     left: boolean;
     right: boolean;
@@ -134,6 +145,8 @@ export interface FightState {
   paused: boolean;
   roundIntro: number;
   edgeFlags: Record<string, boolean>;
+  /** Portrait / touch: zoom combat camera into the floor plane. */
+  mobileView: boolean;
 }
 
 const W = 1280;
@@ -178,7 +191,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = reject;
-    const bust = src.includes("?") ? src : `${src}?v=heroBatch1v1`;
+    const bust = src.includes("?") ? src : `${src}?v=opaqueFix1`;
     img.src = bust;
   });
 }
@@ -209,6 +222,12 @@ function baseFighter(partial: Partial<FighterState> & Pick<FighterState, "x" | "
 }
 
 export function createInitialState(): FightState {
+  let binds = DEFAULT_KEYBINDS;
+  try {
+    binds = loadKeybinds();
+  } catch {
+    binds = DEFAULT_KEYBINDS;
+  }
   return {
     mode: "menu",
     heroId: "kitt",
@@ -236,6 +255,7 @@ export function createInitialState(): FightState {
     inputBuffer: [],
     bufferTimer: 0,
     keys: {},
+    keybinds: binds,
     touch: {
       left: false,
       right: false,
@@ -259,6 +279,7 @@ export function createInitialState(): FightState {
     paused: false,
     roundIntro: 0,
     edgeFlags: {},
+    mobileView: false,
   };
 }
 
@@ -401,47 +422,59 @@ function keyDown(state: FightState, code: string) {
   return !!state.keys[code];
 }
 
-function anyLeft(state: FightState) {
-  return keyDown(state, "KeyA") || keyDown(state, "ArrowLeft") || state.touch.left;
-}
-function anyRight(state: FightState) {
-  return keyDown(state, "KeyD") || keyDown(state, "ArrowRight") || state.touch.right;
-}
-function anyDown(state: FightState) {
-  return keyDown(state, "KeyS") || keyDown(state, "ArrowDown") || state.touch.down;
-}
-function anyUp(state: FightState) {
-  return keyDown(state, "KeyW") || keyDown(state, "ArrowUp") || state.touch.up;
+function actionHeld(state: FightState, action: ActionId) {
+  return isActionHeld(state.keys, action, state.keybinds);
 }
 
-export function onKeyDown(state: FightState, code: string, key: string) {
+function anyLeft(state: FightState) {
+  return actionHeld(state, "left") || state.touch.left;
+}
+function anyRight(state: FightState) {
+  return actionHeld(state, "right") || state.touch.right;
+}
+function anyDown(state: FightState) {
+  return actionHeld(state, "down") || state.touch.down;
+}
+function anyUp(state: FightState) {
+  return actionHeld(state, "up") || state.touch.up;
+}
+
+export function setKeybinds(state: FightState, binds: KeybindMap) {
+  state.keybinds = { ...binds };
+}
+
+export function setMobileView(state: FightState, on: boolean) {
+  state.mobileView = on;
+}
+
+export function onKeyDown(state: FightState, code: string, _key: string) {
   state.keys[code] = true;
-  if (code === "KeyP" || code === "Escape") {
+  const action = actionForCode(code, state.keybinds);
+  if (action === "pause") {
     state.paused = !state.paused;
     return;
   }
   if (state.mode !== "fight" || state.paused || state.roundOver || state.roundIntro > 0) return;
-  const tok = codeToToken(code, state);
+  const tok = actionToToken(action, state);
   if (tok) pushBuffer(state, tok);
-  tryPlayerMoves(state, code);
-  // also track letter keys for motion
-  if (key === "j" || key === "J") tryPlayerMoves(state, "KeyJ");
+  if (action) tryPlayerAction(state, action);
 }
 
 export function onKeyUp(state: FightState, code: string, _key: string) {
   state.keys[code] = false;
 }
 
-function codeToToken(code: string, state: FightState): string {
-  if (code === "KeyJ") return "LP";
-  if (code === "KeyK") return "HP";
-  if (code === "KeyL") return "HK";
-  if (code === "KeyI") return "SP";
-  if (code === "KeyU") return "AS";
-  if (code === "ArrowLeft" || code === "KeyA") return state.player.facing === 1 ? "B" : "F";
-  if (code === "ArrowRight" || code === "KeyD") return state.player.facing === 1 ? "F" : "B";
-  if (code === "ArrowDown" || code === "KeyS") return "D";
-  if (code === "ArrowUp" || code === "KeyW") return "U";
+function actionToToken(action: ActionId | null, state: FightState): string {
+  if (!action) return "";
+  if (action === "light") return "LP";
+  if (action === "heavy") return "HP";
+  if (action === "kick") return "HK";
+  if (action === "special") return "SP";
+  if (action === "assist") return "AS";
+  if (action === "left") return state.player.facing === 1 ? "B" : "F";
+  if (action === "right") return state.player.facing === 1 ? "F" : "B";
+  if (action === "down") return "D";
+  if (action === "up") return "U";
   return "";
 }
 
@@ -458,55 +491,53 @@ function bufferHas(state: FightState, seq: string[]): boolean {
   return buf.includes(target);
 }
 
-function tryPlayerMoves(state: FightState, code: string) {
+/** Shared by remappable keyboard + mobile arcade pad. */
+export function tryPlayerAction(state: FightState, action: ActionId | AttackAction) {
   const f = state.player;
   if (f.hitstun > 0 || f.attackPhase !== "none") return;
-  const m = state.heroMoves;
+  if (action === "pause" || action === "left" || action === "right" || action === "up" || action === "down") return;
 
-  // q-finish: down down kick, low HP
-  if (
-    state.fatalityReady &&
-    (code === "KeyL" || bufferHas(state, ["D", "D", "HK"]))
-  ) {
-    if (bufferHas(state, ["D", "D"]) || (anyDown(state) && code === "KeyL")) {
+  if (state.fatalityReady && (action === "kick" || action === "fatality" || bufferHas(state, ["D", "D", "HK"]))) {
+    if (bufferHas(state, ["D", "D"]) || (anyDown(state) && action === "kick")) {
       startMove(state, f, "fatality");
       return;
     }
   }
 
-  // quantum wave: D F LP
-  if (bufferHas(state, ["D", "F", "LP"]) || (code === "KeyJ" && bufferHas(state, ["D", "F"]))) {
+  if (action === "wave") {
     startMove(state, f, "hadouken");
     return;
   }
-  // rising flux: F D F LP
-  if (bufferHas(state, ["F", "D", "F", "LP"]) || (code === "KeyJ" && bufferHas(state, ["F", "D", "F"]))) {
+  if (bufferHas(state, ["D", "F", "LP"]) || (action === "light" && bufferHas(state, ["D", "F"]))) {
+    startMove(state, f, "hadouken");
+    return;
+  }
+  if (bufferHas(state, ["F", "D", "F", "LP"]) || (action === "light" && bufferHas(state, ["F", "D", "F"]))) {
     startMove(state, f, "shoryuken");
     return;
   }
-  // spin cyclone: D B HK
-  if (bufferHas(state, ["D", "B", "HK"]) || (code === "KeyL" && bufferHas(state, ["D", "B"]))) {
+  if (bufferHas(state, ["D", "B", "HK"]) || (action === "kick" && bufferHas(state, ["D", "B"]))) {
     startMove(state, f, "tatsumaki");
     return;
   }
 
-  if (code === "KeyU") {
+  if (action === "assist") {
     startMove(state, f, "frog_assist");
     return;
   }
-  if (code === "KeyI") {
+  if (action === "special") {
     startMove(state, f, "special");
     return;
   }
-  if (code === "KeyL") {
+  if (action === "kick") {
     startMove(state, f, "kick");
     return;
   }
-  if (code === "KeyK") {
+  if (action === "heavy") {
     startMove(state, f, "heavy");
     return;
   }
-  if (code === "KeyJ") {
+  if (action === "light") {
     startMove(state, f, "light");
   }
 }
@@ -703,38 +734,38 @@ function updateFighter(state: FightState, f: FighterState, dt: number, isPlayer:
         f.grounded = false;
         f.sprite = "jump";
       }
-      // one-shot touch
+      // one-shot mobile / arcade pad attacks
       if (state.touch.light) {
         state.touch.light = false;
         pushBuffer(state, "LP");
-        tryPlayerMoves(state, "KeyJ");
+        tryPlayerAction(state, "light");
       }
       if (state.touch.heavy) {
         state.touch.heavy = false;
         pushBuffer(state, "HP");
-        tryPlayerMoves(state, "KeyK");
+        tryPlayerAction(state, "heavy");
       }
       if (state.touch.kick) {
         state.touch.kick = false;
         pushBuffer(state, "HK");
-        tryPlayerMoves(state, "KeyL");
+        tryPlayerAction(state, "kick");
       }
       if (state.touch.special) {
         state.touch.special = false;
         pushBuffer(state, "SP");
-        tryPlayerMoves(state, "KeyI");
+        tryPlayerAction(state, "special");
       }
       if (state.touch.frog) {
         state.touch.frog = false;
         pushBuffer(state, "AS");
-        tryPlayerMoves(state, "KeyU");
+        tryPlayerAction(state, "assist");
       }
       if (state.touch.disc) {
         state.touch.disc = false;
         pushBuffer(state, "D");
         pushBuffer(state, "F");
         pushBuffer(state, "LP");
-        tryPlayerMoves(state, "KeyJ");
+        tryPlayerAction(state, "wave");
       }
     }
 
@@ -979,6 +1010,13 @@ function getPlayerSpriteUrl(f: FighterState, heroId: string): string | null {
 export function render(ctx: CanvasRenderingContext2D, state: FightState) {
   const sx = state.shake > 0.5 ? (Math.random() - 0.5) * state.shake : 0;
   const sy = state.shake > 0.5 ? (Math.random() - 0.5) * state.shake : 0;
+
+  // Always render the designed 16:9 arena. Layout (letterbox / side controls)
+  // is CSS — never crop or re-zoom the combat camera (breaks fighter composition).
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#05080f";
+  ctx.fillRect(0, 0, W, H);
+
   ctx.save();
   ctx.translate(sx, sy);
 
@@ -1113,6 +1151,12 @@ function drawFighter(ctx: CanvasRenderingContext2D, state: FightState, f: Fighte
     const drawH = baseH * f.scale * (f.isPlayer ? Math.min(heroScale, 1.1) : 1);
     const aspect = img.width / Math.max(1, img.height);
     const drawW = drawH * aspect;
+    // Opaque body (sprites alpha-repaired). Full alpha unless invuln blink.
+    if (!(f.invuln > 0 && Math.floor(f.invuln * 22) % 2 === 0)) {
+      ctx.globalAlpha = 1;
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
   } else {
     ctx.fillStyle = f.isPlayer ? getHero(state.heroId).color : f.enemyDef?.color ?? "#84cc16";

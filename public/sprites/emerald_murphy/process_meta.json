@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      296,
+      320
+    ],
+    "path": "/workspace/public/sprites/emerald_murphy/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      301,
+      320
+    ],
+    "path": "/workspace/public/sprites/emerald_murphy/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      243,
+      320
+    ],
+    "path": "/workspace/public/sprites/emerald_murphy/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      361,
+      320
+    ],
+    "path": "/workspace/public/sprites/emerald_murphy/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      235,
+      320
+    ],
+    "path": "/workspace/public/sprites/emerald_murphy/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      216,
+      320
+    ],
+    "path": "/workspace/public/sprites/emerald_murphy/victory.png"
+  }
+]

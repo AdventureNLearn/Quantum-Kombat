@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      327,
+      320
+    ],
+    "path": "/workspace/public/sprites/ale_planet/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      297,
+      320
+    ],
+    "path": "/workspace/public/sprites/ale_planet/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      331,
+      320
+    ],
+    "path": "/workspace/public/sprites/ale_planet/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      307,
+      320
+    ],
+    "path": "/workspace/public/sprites/ale_planet/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      255,
+      320
+    ],
+    "path": "/workspace/public/sprites/ale_planet/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      273,
+      320
+    ],
+    "path": "/workspace/public/sprites/ale_planet/victory.png"
+  }
+]

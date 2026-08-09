@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      343,
+      320
+    ],
+    "path": "/workspace/public/sprites/madpencil/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      305,
+      320
+    ],
+    "path": "/workspace/public/sprites/madpencil/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      279,
+      320
+    ],
+    "path": "/workspace/public/sprites/madpencil/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      327,
+      320
+    ],
+    "path": "/workspace/public/sprites/madpencil/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      319,
+      320
+    ],
+    "path": "/workspace/public/sprites/madpencil/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      209,
+      320
+    ],
+    "path": "/workspace/public/sprites/madpencil/victory.png"
+  }
+]

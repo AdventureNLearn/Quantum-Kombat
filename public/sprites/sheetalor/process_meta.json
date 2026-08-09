@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      285,
+      320
+    ],
+    "path": "/workspace/public/sprites/sheetalor/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      271,
+      320
+    ],
+    "path": "/workspace/public/sprites/sheetalor/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      276,
+      320
+    ],
+    "path": "/workspace/public/sprites/sheetalor/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      351,
+      320
+    ],
+    "path": "/workspace/public/sprites/sheetalor/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      340,
+      320
+    ],
+    "path": "/workspace/public/sprites/sheetalor/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      253,
+      320
+    ],
+    "path": "/workspace/public/sprites/sheetalor/victory.png"
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      298,
+      320
+    ],
+    "path": "/workspace/public/sprites/heartland_depl/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      295,
+      320
+    ],
+    "path": "/workspace/public/sprites/heartland_depl/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      296,
+      320
+    ],
+    "path": "/workspace/public/sprites/heartland_depl/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      309,
+      320
+    ],
+    "path": "/workspace/public/sprites/heartland_depl/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      270,
+      320
+    ],
+    "path": "/workspace/public/sprites/heartland_depl/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      177,
+      320
+    ],
+    "path": "/workspace/public/sprites/heartland_depl/victory.png"
+  }
+]

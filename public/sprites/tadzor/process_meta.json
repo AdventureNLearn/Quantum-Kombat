@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      351,
+      320
+    ],
+    "path": "/workspace/public/sprites/tadzor/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      318,
+      320
+    ],
+    "path": "/workspace/public/sprites/tadzor/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      294,
+      320
+    ],
+    "path": "/workspace/public/sprites/tadzor/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      291,
+      320
+    ],
+    "path": "/workspace/public/sprites/tadzor/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      308,
+      320
+    ],
+    "path": "/workspace/public/sprites/tadzor/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      238,
+      320
+    ],
+    "path": "/workspace/public/sprites/tadzor/victory.png"
+  }
+]

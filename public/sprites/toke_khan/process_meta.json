@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      293,
+      320
+    ],
+    "path": "/workspace/public/sprites/toke_khan/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/toke_khan/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      251,
+      320
+    ],
+    "path": "/workspace/public/sprites/toke_khan/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      264,
+      320
+    ],
+    "path": "/workspace/public/sprites/toke_khan/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/toke_khan/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      242,
+      320
+    ],
+    "path": "/workspace/public/sprites/toke_khan/victory.png"
+  }
+]

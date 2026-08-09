@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      353,
+      320
+    ],
+    "path": "/workspace/public/sprites/amazin_wayz/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      315,
+      320
+    ],
+    "path": "/workspace/public/sprites/amazin_wayz/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      412,
+      320
+    ],
+    "path": "/workspace/public/sprites/amazin_wayz/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      345,
+      320
+    ],
+    "path": "/workspace/public/sprites/amazin_wayz/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      340,
+      320
+    ],
+    "path": "/workspace/public/sprites/amazin_wayz/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      239,
+      320
+    ],
+    "path": "/workspace/public/sprites/amazin_wayz/victory.png"
+  }
+]

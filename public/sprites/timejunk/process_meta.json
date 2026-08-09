@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      330,
+      320
+    ],
+    "path": "/workspace/public/sprites/timejunk/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      300,
+      320
+    ],
+    "path": "/workspace/public/sprites/timejunk/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      287,
+      320
+    ],
+    "path": "/workspace/public/sprites/timejunk/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      330,
+      320
+    ],
+    "path": "/workspace/public/sprites/timejunk/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      310,
+      320
+    ],
+    "path": "/workspace/public/sprites/timejunk/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      258,
+      320
+    ],
+    "path": "/workspace/public/sprites/timejunk/victory.png"
+  }
+]

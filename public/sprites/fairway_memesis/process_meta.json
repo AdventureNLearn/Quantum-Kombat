@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      277,
+      320
+    ],
+    "path": "/workspace/public/sprites/fairway_memesis/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      274,
+      320
+    ],
+    "path": "/workspace/public/sprites/fairway_memesis/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      205,
+      320
+    ],
+    "path": "/workspace/public/sprites/fairway_memesis/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      250,
+      320
+    ],
+    "path": "/workspace/public/sprites/fairway_memesis/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      356,
+      320
+    ],
+    "path": "/workspace/public/sprites/fairway_memesis/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      208,
+      320
+    ],
+    "path": "/workspace/public/sprites/fairway_memesis/victory.png"
+  }
+]

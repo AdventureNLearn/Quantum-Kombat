@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      287,
+      320
+    ],
+    "path": "/workspace/public/sprites/zeyra/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      258,
+      320
+    ],
+    "path": "/workspace/public/sprites/zeyra/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      279,
+      320
+    ],
+    "path": "/workspace/public/sprites/zeyra/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      317,
+      320
+    ],
+    "path": "/workspace/public/sprites/zeyra/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      247,
+      320
+    ],
+    "path": "/workspace/public/sprites/zeyra/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      198,
+      320
+    ],
+    "path": "/workspace/public/sprites/zeyra/victory.png"
+  }
+]

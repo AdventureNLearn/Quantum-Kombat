@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      350,
+      320
+    ],
+    "path": "/workspace/public/sprites/kittsung/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      311,
+      320
+    ],
+    "path": "/workspace/public/sprites/kittsung/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      292,
+      320
+    ],
+    "path": "/workspace/public/sprites/kittsung/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      382,
+      320
+    ],
+    "path": "/workspace/public/sprites/kittsung/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      311,
+      320
+    ],
+    "path": "/workspace/public/sprites/kittsung/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      224,
+      320
+    ],
+    "path": "/workspace/public/sprites/kittsung/victory.png"
+  }
+]

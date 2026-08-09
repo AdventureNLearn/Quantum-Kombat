@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      266,
+      320
+    ],
+    "path": "/workspace/public/sprites/war_goose/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      265,
+      320
+    ],
+    "path": "/workspace/public/sprites/war_goose/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      265,
+      320
+    ],
+    "path": "/workspace/public/sprites/war_goose/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      231,
+      320
+    ],
+    "path": "/workspace/public/sprites/war_goose/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      338,
+      320
+    ],
+    "path": "/workspace/public/sprites/war_goose/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      179,
+      320
+    ],
+    "path": "/workspace/public/sprites/war_goose/victory.png"
+  }
+]

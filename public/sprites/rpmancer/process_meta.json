@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      324,
+      320
+    ],
+    "path": "/workspace/public/sprites/rpmancer/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      265,
+      320
+    ],
+    "path": "/workspace/public/sprites/rpmancer/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      240,
+      320
+    ],
+    "path": "/workspace/public/sprites/rpmancer/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      344,
+      320
+    ],
+    "path": "/workspace/public/sprites/rpmancer/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      264,
+      320
+    ],
+    "path": "/workspace/public/sprites/rpmancer/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      213,
+      320
+    ],
+    "path": "/workspace/public/sprites/rpmancer/victory.png"
+  }
+]

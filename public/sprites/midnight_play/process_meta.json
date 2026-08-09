@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      289,
+      320
+    ],
+    "path": "/workspace/public/sprites/midnight_play/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      280,
+      320
+    ],
+    "path": "/workspace/public/sprites/midnight_play/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      291,
+      320
+    ],
+    "path": "/workspace/public/sprites/midnight_play/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      265,
+      320
+    ],
+    "path": "/workspace/public/sprites/midnight_play/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      292,
+      320
+    ],
+    "path": "/workspace/public/sprites/midnight_play/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      262,
+      320
+    ],
+    "path": "/workspace/public/sprites/midnight_play/victory.png"
+  }
+]

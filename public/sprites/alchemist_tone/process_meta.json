@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      301,
+      320
+    ],
+    "path": "/workspace/public/sprites/alchemist_tone/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      355,
+      320
+    ],
+    "path": "/workspace/public/sprites/alchemist_tone/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      305,
+      320
+    ],
+    "path": "/workspace/public/sprites/alchemist_tone/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      384,
+      320
+    ],
+    "path": "/workspace/public/sprites/alchemist_tone/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      269,
+      320
+    ],
+    "path": "/workspace/public/sprites/alchemist_tone/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      242,
+      320
+    ],
+    "path": "/workspace/public/sprites/alchemist_tone/victory.png"
+  }
+]

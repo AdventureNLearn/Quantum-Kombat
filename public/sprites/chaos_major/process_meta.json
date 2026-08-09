@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      275,
+      320
+    ],
+    "path": "/workspace/public/sprites/chaos_major/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      308,
+      320
+    ],
+    "path": "/workspace/public/sprites/chaos_major/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      275,
+      320
+    ],
+    "path": "/workspace/public/sprites/chaos_major/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      242,
+      320
+    ],
+    "path": "/workspace/public/sprites/chaos_major/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      292,
+      320
+    ],
+    "path": "/workspace/public/sprites/chaos_major/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      257,
+      320
+    ],
+    "path": "/workspace/public/sprites/chaos_major/victory.png"
+  }
+]

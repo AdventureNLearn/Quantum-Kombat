@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      299,
+      320
+    ],
+    "path": "/workspace/public/sprites/nim_fencer/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      319,
+      320
+    ],
+    "path": "/workspace/public/sprites/nim_fencer/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      317,
+      320
+    ],
+    "path": "/workspace/public/sprites/nim_fencer/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      343,
+      320
+    ],
+    "path": "/workspace/public/sprites/nim_fencer/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      348,
+      320
+    ],
+    "path": "/workspace/public/sprites/nim_fencer/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      211,
+      320
+    ],
+    "path": "/workspace/public/sprites/nim_fencer/victory.png"
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      322,
+      320
+    ],
+    "path": "/workspace/public/sprites/rowankahn/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      313,
+      320
+    ],
+    "path": "/workspace/public/sprites/rowankahn/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      311,
+      320
+    ],
+    "path": "/workspace/public/sprites/rowankahn/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      367,
+      320
+    ],
+    "path": "/workspace/public/sprites/rowankahn/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      305,
+      320
+    ],
+    "path": "/workspace/public/sprites/rowankahn/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      216,
+      320
+    ],
+    "path": "/workspace/public/sprites/rowankahn/victory.png"
+  }
+]

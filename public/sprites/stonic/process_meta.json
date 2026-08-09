@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      306,
+      320
+    ],
+    "path": "/workspace/public/sprites/stonic/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      241,
+      320
+    ],
+    "path": "/workspace/public/sprites/stonic/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      248,
+      320
+    ],
+    "path": "/workspace/public/sprites/stonic/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      307,
+      320
+    ],
+    "path": "/workspace/public/sprites/stonic/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      268,
+      320
+    ],
+    "path": "/workspace/public/sprites/stonic/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      250,
+      320
+    ],
+    "path": "/workspace/public/sprites/stonic/victory.png"
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/spade_visual/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/spade_visual/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/spade_visual/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/spade_visual/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/spade_visual/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/spade_visual/victory.png"
+  }
+]

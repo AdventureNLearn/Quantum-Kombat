@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      319,
+      320
+    ],
+    "path": "/workspace/public/sprites/yo_kahn/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      223,
+      320
+    ],
+    "path": "/workspace/public/sprites/yo_kahn/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      275,
+      320
+    ],
+    "path": "/workspace/public/sprites/yo_kahn/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      299,
+      320
+    ],
+    "path": "/workspace/public/sprites/yo_kahn/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      278,
+      320
+    ],
+    "path": "/workspace/public/sprites/yo_kahn/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      185,
+      320
+    ],
+    "path": "/workspace/public/sprites/yo_kahn/victory.png"
+  }
+]

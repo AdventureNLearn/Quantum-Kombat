@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/wayangor/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/wayangor/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/wayangor/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/wayangor/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/wayangor/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/wayangor/victory.png"
+  }
+]

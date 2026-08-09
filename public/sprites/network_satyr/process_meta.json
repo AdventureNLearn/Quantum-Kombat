@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      312,
+      320
+    ],
+    "path": "/workspace/public/sprites/network_satyr/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      321,
+      320
+    ],
+    "path": "/workspace/public/sprites/network_satyr/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      314,
+      320
+    ],
+    "path": "/workspace/public/sprites/network_satyr/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      329,
+      320
+    ],
+    "path": "/workspace/public/sprites/network_satyr/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      282,
+      320
+    ],
+    "path": "/workspace/public/sprites/network_satyr/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      202,
+      320
+    ],
+    "path": "/workspace/public/sprites/network_satyr/victory.png"
+  }
+]

@@ -1,0 +1,821 @@
+import { useEffect, useRef, useState, useCallback } from "react";
+import {
+  HEROES,
+  BOG_CLASSES,
+  FINAL_BOSS,
+  ARCADE_LADDER,
+  getHero,
+  comboListForHero,
+  type FighterDef,
+  type EnemyClass,
+} from "@/game/data";
+import {
+  createInitialState,
+  preloadAssets,
+  setHero,
+  startArcade,
+  startVersus,
+  advanceArcade,
+  retryArcadeFight,
+  onKeyDown,
+  onKeyUp,
+  update,
+  render,
+  type FightState,
+  type GameMode,
+} from "@/game/engine";
+
+const SPRITE_V = "bog250v1";
+type Screen = GameMode;
+type PendingMode = "arcade" | "versus" | null;
+
+export function QuantumKombat() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stateRef = useRef<FightState>(createInitialState());
+  const [screen, setScreen] = useState<Screen>("menu");
+  const [ready, setReady] = useState(false);
+  const [selected, setSelected] = useState(0);
+  const [pending, setPending] = useState<PendingMode>(null);
+  const [showHelp, setShowHelp] = useState(false);
+  const [, tick] = useState(0);
+
+  const hero = getHero(stateRef.current.heroId);
+  const showCanvas = screen === "fight";
+
+  useEffect(() => {
+    let alive = true;
+    let last = performance.now();
+    (async () => {
+      const state = stateRef.current;
+      await preloadAssets(state);
+      // Preload arcade ladder first; rest lazy
+      await Promise.all(
+        ARCADE_LADDER.map(async (e) => {
+          try {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            await new Promise<void>((res, rej) => {
+              img.onload = () => res();
+              img.onerror = () => rej();
+              img.src = `${e.sprite}?v=${SPRITE_V}`;
+            });
+            state.images.set(e.sprite, img);
+          } catch {
+            /* optional */
+          }
+        }),
+      );
+      if (alive) setReady(true);
+    })();
+
+    const loop = (now: number) => {
+      if (!alive) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const st = stateRef.current;
+      if (st.mode === "fight") {
+        update(st, dt);
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const ctx = canvas.getContext("2d");
+          if (ctx) render(ctx, st);
+        }
+        if (st.roundOver && st.roundOverTimer <= 0) {
+          if (st.roundResult === "win") {
+            st.mode = "victory";
+            setScreen("victory");
+          } else {
+            st.mode = "defeat";
+            setScreen("defeat");
+          }
+        }
+        tick((n) => n + 1);
+      }
+      requestAnimationFrame(loop);
+    };
+    const raf = requestAnimationFrame(loop);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (stateRef.current.mode !== "fight") return;
+      onKeyDown(stateRef.current, e.code, e.key);
+      e.preventDefault();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (stateRef.current.mode !== "fight") return;
+      onKeyUp(stateRef.current, e.code, e.key);
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, []);
+
+  const setTouch = useCallback((k: keyof FightState["touch"], v: boolean) => {
+    stateRef.current.touch[k] = v;
+  }, []);
+
+  const goMenu = () => {
+    stateRef.current.mode = "menu";
+    stateRef.current.paused = false;
+    setScreen("menu");
+    setPending(null);
+  };
+
+  const confirmHero = () => {
+    const h = HEROES[selected] ?? HEROES[0];
+    confirmHeroById(h.id);
+  };
+
+  const confirmHeroById = (id: string) => {
+    setHero(stateRef.current, id);
+    if (pending === "arcade") {
+      startArcade(stateRef.current, ARCADE_LADDER, id);
+      stateRef.current.mode = "fight";
+      setScreen("fight");
+    } else if (pending === "versus") {
+      stateRef.current.mode = "versus_select";
+      setSelected(0);
+      setScreen("versus_select");
+    }
+  };
+
+  const startVs = (def: EnemyClass) => {
+    startVersus(stateRef.current, def, stateRef.current.heroId);
+    stateRef.current.mode = "fight";
+    setScreen("fight");
+  };
+
+  const onVictoryContinue = () => {
+    if (stateRef.current.arcadeMode) {
+      const next = stateRef.current.arcadeIndex + 1;
+      if (next >= ARCADE_LADDER.length) {
+        stateRef.current.mode = "arcade_win";
+        setScreen("arcade_win");
+      } else {
+        advanceArcade(stateRef.current, ARCADE_LADDER);
+        stateRef.current.mode = "fight";
+        setScreen("fight");
+      }
+    } else {
+      goMenu();
+    }
+  };
+
+  const onDefeatContinue = () => {
+    if (stateRef.current.arcadeMode) {
+      retryArcadeFight(stateRef.current, ARCADE_LADDER);
+      stateRef.current.mode = "fight";
+      setScreen("fight");
+    } else {
+      goMenu();
+    }
+  };
+
+  if (!ready) {
+    return (
+      <div className="flex h-dvh items-center justify-center bg-bg text-fg">
+        <div className="font-display text-xl text-primary animate-pulse">LOADING SWAMP…</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-bg text-fg">
+      {screen === "menu" && (
+        <MenuScreen
+          onArcade={() => {
+            setPending("arcade");
+            setSelected(0);
+            stateRef.current.mode = "hero_select";
+            setScreen("hero_select");
+          }}
+          onVersus={() => {
+            setPending("versus");
+            setSelected(0);
+            stateRef.current.mode = "hero_select";
+            setScreen("hero_select");
+          }}
+          onRoster={() => {
+            setSelected(0);
+            stateRef.current.mode = "roster";
+            setScreen("roster");
+          }}
+          onHelp={() => setShowHelp(true)}
+        />
+      )}
+
+      {screen === "hero_select" && (
+        <HeroSelect
+          selected={selected}
+          pending={pending}
+          onSelect={setSelected}
+          onConfirm={() => confirmHero()}
+          onConfirmHero={confirmHeroById}
+          onBack={goMenu}
+        />
+      )}
+
+      {screen === "versus_select" && (
+        <VersusSelect
+          selected={selected}
+          onSelect={setSelected}
+          onFight={(def) => startVs(def)}
+          onBack={() => {
+            stateRef.current.mode = "hero_select";
+            setScreen("hero_select");
+          }}
+        />
+      )}
+
+      {screen === "roster" && (
+        <RosterScreen selected={selected} onSelect={setSelected} onBack={goMenu} />
+      )}
+
+      {screen === "victory" && (
+        <EndScreen
+          win
+          fatality={stateRef.current.fatalityDone}
+          arcade={stateRef.current.arcadeMode}
+          index={stateRef.current.arcadeIndex}
+          hero={getHero(stateRef.current.heroId)}
+          enemyName={stateRef.current.enemy.name}
+          onContinue={onVictoryContinue}
+          onMenu={goMenu}
+        />
+      )}
+
+      {screen === "defeat" && (
+        <EndScreen
+          win={false}
+          fatality={false}
+          arcade={stateRef.current.arcadeMode}
+          index={stateRef.current.arcadeIndex}
+          hero={getHero(stateRef.current.heroId)}
+          enemyName={stateRef.current.enemy.name}
+          onContinue={onDefeatContinue}
+          onMenu={goMenu}
+        />
+      )}
+
+      {screen === "arcade_win" && (
+        <div className="relative z-10 flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
+          <div className="font-display text-4xl text-primary text-glow sm:text-5xl">ARCADE CLEAR</div>
+          <p className="max-w-md text-muted">
+            {getHero(stateRef.current.heroId).name} conquered the arcade ladder. {BOG_CLASSES.length}{" "}
+            grifters still wait in Versus.
+          </p>
+          <MenuBtn primary onClick={goMenu}>
+            Title Screen
+          </MenuBtn>
+        </div>
+      )}
+
+      {showCanvas && (
+        <>
+          <canvas
+            ref={canvasRef}
+            width={1280}
+            height={720}
+            className="mx-auto max-h-[min(72dvh,720px)] w-full max-w-6xl touch-none object-contain"
+          />
+          <TouchPad
+            on={(k, v) => setTouch(k, v)}
+            paused={stateRef.current.paused}
+            onPause={() => {
+              stateRef.current.paused = !stateRef.current.paused;
+              tick((n) => n + 1);
+            }}
+            onHelp={() => setShowHelp(true)}
+            onMenu={goMenu}
+          />
+        </>
+      )}
+
+      {showHelp && <HelpModal hero={hero} onClose={() => setShowHelp(false)} />}
+    </div>
+  );
+}
+
+function MenuBtn({
+  children,
+  onClick,
+  primary,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  primary?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full rounded-lg px-4 py-3 font-display tracking-wide transition ${
+        primary
+          ? "bg-primary text-bg shadow-lg shadow-primary/30 hover:brightness-110"
+          : "border border-border bg-card/60 hover:border-primary/50"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function MenuScreen({
+  onArcade,
+  onVersus,
+  onRoster,
+  onHelp,
+}: {
+  onArcade: () => void;
+  onVersus: () => void;
+  onRoster: () => void;
+  onHelp: () => void;
+}) {
+  return (
+    <div className="relative z-10 flex h-full flex-col items-center justify-center gap-6 px-4">
+      <div className="text-center">
+        <p className="font-display text-xs tracking-[0.3em] text-primary">GREEN FROG LABS</p>
+        <h1 className="mt-2 font-display text-4xl font-extrabold text-glow text-fg sm:text-6xl">
+          QUANTUM KOMBAT
+        </h1>
+        <p className="mt-3 max-w-lg text-sm text-muted">
+          {HEROES.length} fighters · MK finishers · SF motion inputs · {BOG_CLASSES.length} swamp
+          grifters · Quantum Frog assists
+        </p>
+      </div>
+      <div className="flex w-full max-w-sm flex-col gap-3">
+        <MenuBtn primary onClick={onArcade}>
+          ARCADE LADDER
+        </MenuBtn>
+        <MenuBtn onClick={onVersus}>VERSUS</MenuBtn>
+        <MenuBtn onClick={onRoster}>BOG ROSTER</MenuBtn>
+        <MenuBtn onClick={onHelp}>MOVES / HELP</MenuBtn>
+      </div>
+      <p className="text-center text-[11px] text-muted">
+        Move: WASD / Arrows · Punch J · Heavy K · Kick L · Special I · Assist U · Block ↓
+      </p>
+    </div>
+  );
+}
+
+function HeroSelect({
+  selected,
+  pending,
+  onSelect,
+  onConfirm,
+  onConfirmHero,
+  onBack,
+}: {
+  selected: number;
+  pending: PendingMode;
+  onSelect: (i: number) => void;
+  onConfirm: () => void;
+  onConfirmHero: (id: string) => void;
+  onBack: () => void;
+}) {
+  const hero = HEROES[selected] ?? HEROES[0];
+  return (
+    <div className="relative z-10 flex h-full flex-col gap-2 overflow-hidden p-2 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-display text-xl text-primary">SELECT FIGHTER</h2>
+          <p className="text-xs text-muted">
+            {pending === "arcade" ? "Arcade Ladder" : "Versus"} — {HEROES.length} champions
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">
+            Back
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="rounded-md bg-primary px-4 py-1.5 font-display text-sm text-bg"
+          >
+            CONFIRM
+          </button>
+        </div>
+      </div>
+
+      <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[1fr_260px]">
+        <div className="grid grid-cols-3 content-start gap-1 overflow-y-auto sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
+          {HEROES.map((h, i) => (
+            <div
+              key={h.id}
+              data-hero={h.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => onSelect(i)}
+              onDoubleClick={() => onConfirmHero(h.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") onSelect(i);
+              }}
+              className={`panel-glass flex cursor-pointer flex-col items-center rounded-md p-1 transition sm:p-1.5 ${
+                selected === i ? "ring-2 ring-primary" : "hover:border-primary"
+              }`}
+            >
+              <img
+                src={`${h.sprites.idle}?v=${SPRITE_V}`}
+                alt={h.name}
+                className="h-14 object-contain sm:h-20"
+                crossOrigin="anonymous"
+              />
+              <h3
+                className="mt-0.5 line-clamp-1 text-center font-display text-[9px] sm:text-[10px]"
+                style={{ color: h.color }}
+              >
+                {h.name}
+              </h3>
+              <p className="line-clamp-1 text-center text-[7px] text-muted sm:text-[8px]">{h.title}</p>
+              {h.skinLabel && (
+                <span className="mt-0.5 rounded bg-primary/15 px-1 py-0.5 text-[8px] text-primary">
+                  {h.skinLabel}
+                </span>
+              )}
+              <button
+                type="button"
+                className="mt-1 w-full rounded-md bg-primary/20 px-2 py-0.5 font-display text-[9px] text-primary ring-1 ring-primary/40 sm:text-[10px]"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onConfirmHero(h.id);
+                }}
+              >
+                PLAY
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="panel-glass flex flex-col overflow-y-auto rounded-xl p-3 sm:p-4">
+          <h3 className="font-display text-sm" style={{ color: hero.color }}>
+            {hero.name}
+          </h3>
+          <p className="text-[10px] text-primary">{hero.title}</p>
+          <img
+            src={`${hero.sprites.special}?v=${SPRITE_V}`}
+            alt=""
+            className="mx-auto my-2 h-36 object-contain sm:h-44"
+            crossOrigin="anonymous"
+          />
+          <p className="text-xs text-muted">{hero.description}</p>
+          <p className="mt-2 text-[10px] italic text-muted/80">{hero.personality}</p>
+          <div className="mt-3 space-y-1">
+            <p className="font-display text-[10px] tracking-wider text-primary">SPECIALS</p>
+            {comboListForHero(hero)
+              .slice(3, 9)
+              .map((c) => (
+                <div key={c.name} className="flex justify-between gap-2 text-[10px]">
+                  <span style={{ color: hero.color }}>{c.name}</span>
+                  <span className="font-mono text-muted">{c.keys}</span>
+                </div>
+              ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => onConfirmHero(hero.id)}
+            className="mt-4 rounded-md bg-primary py-2 font-display text-sm text-bg"
+          >
+            FIGHT AS {hero.hudName}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VersusSelect({
+  selected,
+  onSelect,
+  onFight,
+  onBack,
+}: {
+  selected: number;
+  onSelect: (i: number) => void;
+  onFight: (def: EnemyClass) => void;
+  onBack: () => void;
+}) {
+  const [q, setQ] = useState("");
+  const list = [...BOG_CLASSES, FINAL_BOSS];
+  const filtered = q.trim()
+    ? list
+        .map((e, i) => ({ e, i }))
+        .filter(({ e }) =>
+          `${e.name} ${e.title} ${e.specialName}`.toLowerCase().includes(q.toLowerCase()),
+        )
+    : list.map((e, i) => ({ e, i }));
+  const enemy = list[selected] ?? list[0];
+  return (
+    <div className="relative z-10 flex h-full flex-col gap-2 overflow-hidden p-2 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-xl text-primary">SELECT OPPONENT</h2>
+        <div className="flex flex-1 items-center justify-end gap-2">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={`Search ${list.length}…`}
+            className="w-36 rounded-md border border-border bg-bg/60 px-2 py-1 text-xs sm:w-48"
+          />
+          <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">
+            Back
+          </button>
+        </div>
+      </div>
+      <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[1fr_260px]">
+        <div className="grid grid-cols-4 content-start gap-1 overflow-y-auto sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8">
+          {filtered.map(({ e, i }) => (
+            <button
+              key={e.id}
+              type="button"
+              onClick={() => onSelect(i)}
+              onDoubleClick={() => onFight(e)}
+              className={`panel-glass flex flex-col items-center rounded-md p-1 ${
+                selected === i ? "ring-2 ring-primary" : ""
+              }`}
+            >
+              <img
+                src={`${e.sprite}?v=${SPRITE_V}`}
+                alt={e.name}
+                className="h-12 object-contain sm:h-14"
+                loading="lazy"
+                crossOrigin="anonymous"
+              />
+              <span
+                className="mt-0.5 line-clamp-2 text-center font-display text-[8px] leading-tight"
+                style={{ color: e.color }}
+              >
+                {e.name}
+              </span>
+              <span className="text-[7px] text-muted">T{e.tier}</span>
+            </button>
+          ))}
+        </div>
+        <div className="panel-glass flex flex-col rounded-xl p-3">
+          <h3 className="font-display text-sm" style={{ color: enemy.color }}>
+            {enemy.name}
+          </h3>
+          <p className="text-[10px] text-primary">{enemy.title}</p>
+          <img
+            src={`${enemy.sprite}?v=${SPRITE_V}`}
+            alt=""
+            className="mx-auto my-2 h-32 object-contain sm:h-40"
+            crossOrigin="anonymous"
+          />
+          <p className="text-[11px] text-muted">{enemy.bio}</p>
+          <p className="mt-2 text-[10px] text-muted">Special: {enemy.specialName}</p>
+          <button
+            type="button"
+            onClick={() => onFight(enemy)}
+            className="mt-3 rounded-md bg-primary py-2 font-display text-sm text-bg"
+          >
+            FIGHT
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RosterScreen({
+  selected,
+  onSelect,
+  onBack,
+}: {
+  selected: number;
+  onSelect: (i: number) => void;
+  onBack: () => void;
+}) {
+  const [q, setQ] = useState("");
+  const list = [...BOG_CLASSES, FINAL_BOSS];
+  const filtered = q.trim()
+    ? list
+        .map((e, i) => ({ e, i }))
+        .filter(({ e }) =>
+          `${e.name} ${e.title} ${e.specialName} ${e.bio}`.toLowerCase().includes(q.toLowerCase()),
+        )
+    : list.map((e, i) => ({ e, i }));
+  const enemy = list[selected] ?? list[0];
+  return (
+    <div className="relative z-10 flex h-full flex-col gap-2 overflow-hidden p-2 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-lg text-primary sm:text-xl">
+          BOG ROSTER — {BOG_CLASSES.length} GRIFTERS
+        </h2>
+        <div className="flex flex-1 items-center justify-end gap-2">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search grifters…"
+            className="w-36 rounded-md border border-border bg-bg/60 px-2 py-1 text-xs sm:w-48"
+          />
+          <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">
+            Back
+          </button>
+        </div>
+      </div>
+      <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[1fr_280px]">
+        <div className="grid grid-cols-4 content-start gap-1 overflow-y-auto sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8">
+          {filtered.map(({ e, i }) => (
+            <button
+              key={e.id}
+              type="button"
+              onClick={() => onSelect(i)}
+              className={`panel-glass flex flex-col items-center rounded-md p-1 ${
+                selected === i ? "ring-2 ring-primary" : ""
+              }`}
+            >
+              <img
+                src={`${e.sprite}?v=${SPRITE_V}`}
+                alt={e.name}
+                className="h-12 object-contain sm:h-14"
+                loading="lazy"
+                crossOrigin="anonymous"
+              />
+              <span
+                className="mt-0.5 line-clamp-2 text-center text-[8px] font-display leading-tight"
+                style={{ color: e.color }}
+              >
+                {e.name}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="panel-glass overflow-y-auto rounded-xl p-3">
+          <h3 className="font-display text-base" style={{ color: enemy.color }}>
+            {enemy.name}
+          </h3>
+          <p className="text-[10px] text-primary">
+            {enemy.title} · Tier {enemy.tier}
+          </p>
+          <img
+            src={`${enemy.sprite}?v=${SPRITE_V}`}
+            alt=""
+            className="mx-auto my-2 h-40 object-contain"
+            crossOrigin="anonymous"
+          />
+          <p className="text-xs text-muted">{enemy.bio}</p>
+          <div className="mt-2 grid grid-cols-2 gap-1 text-[10px]">
+            <div>HP {enemy.maxHp}</div>
+            <div>SPD {enemy.speed}</div>
+            <div>DMG ×{enemy.damage}</div>
+            <div>DEF ×{enemy.defense}</div>
+          </div>
+          <p className="mt-2 text-[11px] text-primary">Special: {enemy.specialName}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EndScreen({
+  win,
+  fatality,
+  arcade,
+  index,
+  hero,
+  enemyName,
+  onContinue,
+  onMenu,
+}: {
+  win: boolean;
+  fatality: boolean;
+  arcade: boolean;
+  index: number;
+  hero: FighterDef;
+  enemyName: string;
+  onContinue: () => void;
+  onMenu: () => void;
+}) {
+  return (
+    <div className="relative z-10 flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
+      <div className={`font-display text-4xl sm:text-5xl ${win ? "text-primary text-glow" : "text-danger"}`}>
+        {win ? (fatality ? "FATALITY" : "VICTORY") : "DEFEAT"}
+      </div>
+      <p className="max-w-md text-muted">
+        {win
+          ? `${hero.name} defeated ${enemyName}${arcade ? ` · Arcade ${index + 1}/${ARCADE_LADDER.length}` : ""}`
+          : `${enemyName} put ${hero.name} in the mud.`}
+      </p>
+      <div className="flex w-full max-w-xs flex-col gap-2">
+        <MenuBtn primary onClick={onContinue}>
+          {win ? (arcade ? "NEXT FIGHT" : "MENU") : arcade ? "RETRY" : "MENU"}
+        </MenuBtn>
+        <MenuBtn onClick={onMenu}>Title Screen</MenuBtn>
+      </div>
+    </div>
+  );
+}
+
+function TouchPad({
+  on,
+  paused,
+  onPause,
+  onHelp,
+  onMenu,
+}: {
+  on: (k: keyof FightState["touch"], v: boolean) => void;
+  paused: boolean;
+  onPause: () => void;
+  onHelp: () => void;
+  onMenu: () => void;
+}) {
+  const press = (k: keyof FightState["touch"]) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault();
+      (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+      on(k, true);
+    },
+    onPointerUp: () => on(k, false),
+    onPointerCancel: () => on(k, false),
+    onPointerLeave: () => on(k, false),
+  });
+  const btn =
+    "select-none rounded-lg border border-border/60 bg-card/70 px-3 py-2 font-display text-xs text-fg active:bg-primary/30 sm:px-4 sm:py-3 sm:text-sm";
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-2 sm:p-3">
+      <div className="pointer-events-auto flex justify-end gap-2">
+        <button type="button" className={btn} onClick={onHelp}>
+          ?
+        </button>
+        <button type="button" className={btn} onClick={onPause}>
+          {paused ? "▶" : "❚❚"}
+        </button>
+        <button type="button" className={btn} onClick={onMenu}>
+          ☰
+        </button>
+      </div>
+      <div className="pointer-events-auto flex items-end justify-between gap-2">
+        <div className="grid grid-cols-3 gap-1">
+          <div />
+          <button type="button" className={btn} {...press("up")}>
+            ↑
+          </button>
+          <div />
+          <button type="button" className={btn} {...press("left")}>
+            ←
+          </button>
+          <button type="button" className={btn} {...press("down")}>
+            ↓
+          </button>
+          <button type="button" className={btn} {...press("right")}>
+            →
+          </button>
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          <button type="button" className={btn} {...press("frog")}>
+            U
+          </button>
+          <button type="button" className={btn} {...press("special")}>
+            I
+          </button>
+          <button type="button" className={btn} {...press("disc")}>
+            ●
+          </button>
+          <button type="button" className={btn} {...press("light")}>
+            J
+          </button>
+          <button type="button" className={btn} {...press("heavy")}>
+            K
+          </button>
+          <button type="button" className={btn} {...press("kick")}>
+            L
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HelpModal({ hero, onClose }: { hero: FighterDef; onClose: () => void }) {
+  return (
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+      <div className="panel-glass max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="font-display text-lg text-primary">MOVES — {hero.hudName}</h3>
+          <button type="button" onClick={onClose} className="rounded border border-border px-2 py-1 text-sm">
+            Close
+          </button>
+        </div>
+        <div className="space-y-1">
+          {comboListForHero(hero).map((c) => (
+            <div key={c.name + c.keys} className="flex justify-between gap-3 text-sm">
+              <span style={{ color: hero.color }}>{c.name}</span>
+              <span className="font-mono text-muted">{c.keys}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-xs text-muted">
+          Arcade is a curated 20-fight climb through the swamp. Versus unlocks all {BOG_CLASSES.length}{" "}
+          grifters. Search the roster. Finish them.
+        </p>
+      </div>
+    </div>
+  );
+}

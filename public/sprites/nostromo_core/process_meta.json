@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      316,
+      320
+    ],
+    "path": "/workspace/public/sprites/nostromo_core/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      339,
+      320
+    ],
+    "path": "/workspace/public/sprites/nostromo_core/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      373,
+      320
+    ],
+    "path": "/workspace/public/sprites/nostromo_core/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      391,
+      320
+    ],
+    "path": "/workspace/public/sprites/nostromo_core/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      328,
+      320
+    ],
+    "path": "/workspace/public/sprites/nostromo_core/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      261,
+      320
+    ],
+    "path": "/workspace/public/sprites/nostromo_core/victory.png"
+  }
+]

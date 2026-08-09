@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      306,
+      320
+    ],
+    "path": "/workspace/public/sprites/abandoned_muse/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      311,
+      320
+    ],
+    "path": "/workspace/public/sprites/abandoned_muse/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      282,
+      320
+    ],
+    "path": "/workspace/public/sprites/abandoned_muse/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      350,
+      320
+    ],
+    "path": "/workspace/public/sprites/abandoned_muse/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      312,
+      320
+    ],
+    "path": "/workspace/public/sprites/abandoned_muse/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      229,
+      320
+    ],
+    "path": "/workspace/public/sprites/abandoned_muse/victory.png"
+  }
+]

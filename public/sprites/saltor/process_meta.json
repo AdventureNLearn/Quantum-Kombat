@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      329,
+      320
+    ],
+    "path": "/workspace/public/sprites/saltor/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      307,
+      320
+    ],
+    "path": "/workspace/public/sprites/saltor/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      304,
+      320
+    ],
+    "path": "/workspace/public/sprites/saltor/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      354,
+      320
+    ],
+    "path": "/workspace/public/sprites/saltor/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      220,
+      320
+    ],
+    "path": "/workspace/public/sprites/saltor/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      211,
+      320
+    ],
+    "path": "/workspace/public/sprites/saltor/victory.png"
+  }
+]

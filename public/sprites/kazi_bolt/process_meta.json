@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      314,
+      320
+    ],
+    "path": "/workspace/public/sprites/kazi_bolt/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      301,
+      320
+    ],
+    "path": "/workspace/public/sprites/kazi_bolt/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      330,
+      320
+    ],
+    "path": "/workspace/public/sprites/kazi_bolt/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      362,
+      320
+    ],
+    "path": "/workspace/public/sprites/kazi_bolt/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      216,
+      320
+    ],
+    "path": "/workspace/public/sprites/kazi_bolt/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      234,
+      320
+    ],
+    "path": "/workspace/public/sprites/kazi_bolt/victory.png"
+  }
+]

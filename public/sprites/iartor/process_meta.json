@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/iartor/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/iartor/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      320,
+      320
+    ],
+    "path": "/workspace/public/sprites/iartor/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      391,
+      320
+    ],
+    "path": "/workspace/public/sprites/iartor/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      336,
+      320
+    ],
+    "path": "/workspace/public/sprites/iartor/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      260,
+      320
+    ],
+    "path": "/workspace/public/sprites/iartor/victory.png"
+  }
+]

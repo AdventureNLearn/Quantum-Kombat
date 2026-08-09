@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      336,
+      320
+    ],
+    "path": "/workspace/public/sprites/orah_pulse/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      321,
+      320
+    ],
+    "path": "/workspace/public/sprites/orah_pulse/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      295,
+      320
+    ],
+    "path": "/workspace/public/sprites/orah_pulse/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      372,
+      320
+    ],
+    "path": "/workspace/public/sprites/orah_pulse/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      312,
+      320
+    ],
+    "path": "/workspace/public/sprites/orah_pulse/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      187,
+      320
+    ],
+    "path": "/workspace/public/sprites/orah_pulse/victory.png"
+  }
+]

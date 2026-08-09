@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      309,
+      320
+    ],
+    "path": "/workspace/public/sprites/sherice/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      302,
+      320
+    ],
+    "path": "/workspace/public/sprites/sherice/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      270,
+      320
+    ],
+    "path": "/workspace/public/sprites/sherice/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      325,
+      320
+    ],
+    "path": "/workspace/public/sprites/sherice/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      222,
+      320
+    ],
+    "path": "/workspace/public/sprites/sherice/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      208,
+      320
+    ],
+    "path": "/workspace/public/sprites/sherice/victory.png"
+  }
+]

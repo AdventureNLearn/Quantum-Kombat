@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      358,
+      320
+    ],
+    "path": "/workspace/public/sprites/grass_prof/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      272,
+      320
+    ],
+    "path": "/workspace/public/sprites/grass_prof/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      301,
+      320
+    ],
+    "path": "/workspace/public/sprites/grass_prof/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      419,
+      320
+    ],
+    "path": "/workspace/public/sprites/grass_prof/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      279,
+      320
+    ],
+    "path": "/workspace/public/sprites/grass_prof/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      240,
+      320
+    ],
+    "path": "/workspace/public/sprites/grass_prof/victory.png"
+  }
+]

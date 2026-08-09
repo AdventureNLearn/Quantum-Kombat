@@ -1,0 +1,50 @@
+[
+  {
+    "label": "punch",
+    "size": [
+      300,
+      320
+    ],
+    "path": "/workspace/public/sprites/psynikal/punch.png"
+  },
+  {
+    "label": "kick",
+    "size": [
+      212,
+      320
+    ],
+    "path": "/workspace/public/sprites/psynikal/kick.png"
+  },
+  {
+    "label": "special",
+    "size": [
+      328,
+      320
+    ],
+    "path": "/workspace/public/sprites/psynikal/special.png"
+  },
+  {
+    "label": "shoot",
+    "size": [
+      304,
+      320
+    ],
+    "path": "/workspace/public/sprites/psynikal/shoot.png"
+  },
+  {
+    "label": "jump_attack",
+    "size": [
+      236,
+      320
+    ],
+    "path": "/workspace/public/sprites/psynikal/jump_attack.png"
+  },
+  {
+    "label": "victory",
+    "size": [
+      262,
+      320
+    ],
+    "path": "/workspace/public/sprites/psynikal/victory.png"
+  }
+]

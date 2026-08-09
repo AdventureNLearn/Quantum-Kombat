@@ -31,7 +31,7 @@ import {
   type GameMode,
 } from "@/game/engine";
 
-const SPRITE_V = "bog400v2";
+const SPRITE_V = "heroFullv2";
 type Screen = GameMode;
 type PendingMode = "arcade" | "versus" | null;
 
@@ -465,12 +465,14 @@ function HeroSelect({
                 selected === i ? "ring-2 ring-primary" : "hover:border-primary"
               }`}
             >
-              <img
-                src={`${h.sprites.idle}?v=${SPRITE_V}`}
-                alt={h.name}
-                className="h-16 w-full object-contain object-bottom sm:h-24"
-                crossOrigin="anonymous"
-              />
+              <div className="flex h-24 w-full items-end justify-center rounded-md bg-gradient-to-b from-slate-600/40 to-slate-900/80 sm:h-28">
+                <img
+                  src={`${h.sprites.idle}?v=${SPRITE_V}`}
+                  alt={h.name}
+                  className="h-full w-full object-contain object-bottom"
+                  crossOrigin="anonymous"
+                />
+              </div>
               <h3
                 className="mt-0.5 line-clamp-1 text-center font-display text-[9px] sm:text-[10px]"
                 style={{ color: h.color }}
@@ -503,9 +505,9 @@ function HeroSelect({
           </h3>
           <p className="text-[10px] text-primary">{hero.title}</p>
           <img
-            src={`${hero.sprites.special}?v=${SPRITE_V}`}
+            src={`${hero.sprites.idle}?v=${SPRITE_V}`}
             alt=""
-            className="mx-auto my-2 h-40 w-full object-contain object-bottom sm:h-48"
+            className="mx-auto my-2 h-48 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70 object-contain object-bottom sm:h-56"
             crossOrigin="anonymous"
           />
           <p className="text-xs text-muted">{hero.description}</p>
@@ -617,13 +619,15 @@ function VersusSelect({
                 selected === i ? "ring-2 ring-primary" : ""
               }`}
             >
-              <img
-                src={`${e.sprite}?v=${SPRITE_V}`}
-                alt={e.name}
-                className="h-16 w-full object-contain object-bottom sm:h-20"
-                loading="lazy"
-                crossOrigin="anonymous"
-              />
+              <div className="flex h-20 w-full items-end justify-center rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75 sm:h-24">
+                <img
+                  src={`${e.sprite}?v=${SPRITE_V}`}
+                  alt={e.name}
+                  className="h-full w-full object-contain object-bottom"
+                  loading="lazy"
+                  crossOrigin="anonymous"
+                />
+              </div>
               <span
                 className="mt-0.5 line-clamp-2 text-center font-display text-[8px] leading-tight"
                 style={{ color: e.color }}
@@ -646,7 +650,7 @@ function VersusSelect({
           <img
             src={`${enemy.sprite}?v=${SPRITE_V}`}
             alt=""
-            className="mx-auto my-2 h-44 w-full object-contain object-bottom sm:h-48"
+            className="mx-auto my-2 h-44 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70 object-contain object-bottom sm:h-48"
             crossOrigin="anonymous"
           />
           <p className="text-[11px] leading-snug text-muted">{enemy.bio}</p>
@@ -754,13 +758,15 @@ function RosterScreen({
                 selected === i ? "ring-2 ring-primary" : ""
               }`}
             >
-              <img
-                src={`${e.sprite}?v=${SPRITE_V}`}
-                alt={e.name}
-                className="h-16 w-full object-contain object-bottom sm:h-20"
-                loading="lazy"
-                crossOrigin="anonymous"
-              />
+              <div className="flex h-20 w-full items-end justify-center rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75 sm:h-24">
+                <img
+                  src={`${e.sprite}?v=${SPRITE_V}`}
+                  alt={e.name}
+                  className="h-full w-full object-contain object-bottom"
+                  loading="lazy"
+                  crossOrigin="anonymous"
+                />
+              </div>
               <span
                 className="mt-0.5 line-clamp-2 text-center text-[8px] font-display leading-tight"
                 style={{ color: e.color }}
@@ -781,7 +787,7 @@ function RosterScreen({
           <img
             src={`${enemy.sprite}?v=${SPRITE_V}`}
             alt=""
-            className="mx-auto my-2 h-48 w-full object-contain object-bottom"
+            className="mx-auto my-2 h-48 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70 object-contain object-bottom"
             crossOrigin="anonymous"
           />
           <p className="text-xs leading-snug text-muted">{enemy.bio}</p>

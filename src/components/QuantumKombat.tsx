@@ -25,7 +25,7 @@ import {
   type GameMode,
 } from "@/game/engine";
 
-const SPRITE_V = "bog250v3";
+const SPRITE_V = "bog250v7";
 type Screen = GameMode;
 type PendingMode = "arcade" | "versus" | null;
 
@@ -427,7 +427,7 @@ function HeroSelect({
               <img
                 src={`${h.sprites.idle}?v=${SPRITE_V}`}
                 alt={h.name}
-                className="h-14 object-contain sm:h-20"
+                className="h-16 w-full object-contain object-bottom sm:h-24"
                 crossOrigin="anonymous"
               />
               <h3
@@ -464,7 +464,7 @@ function HeroSelect({
           <img
             src={`${hero.sprites.special}?v=${SPRITE_V}`}
             alt=""
-            className="mx-auto my-2 h-36 object-contain sm:h-44"
+            className="mx-auto my-2 h-40 w-full object-contain object-bottom sm:h-48"
             crossOrigin="anonymous"
           />
           <p className="text-xs text-muted">{hero.description}</p>
@@ -545,7 +545,7 @@ function VersusSelect({
               <img
                 src={`${e.sprite}?v=${SPRITE_V}`}
                 alt={e.name}
-                className="h-12 object-contain sm:h-14"
+                className="h-16 w-full object-contain object-bottom sm:h-20"
                 loading="lazy"
                 crossOrigin="anonymous"
               />
@@ -567,7 +567,7 @@ function VersusSelect({
           <img
             src={`${enemy.sprite}?v=${SPRITE_V}`}
             alt=""
-            className="mx-auto my-2 h-32 object-contain sm:h-40"
+            className="mx-auto my-2 h-44 w-full object-contain object-bottom sm:h-48"
             crossOrigin="anonymous"
           />
           <p className="text-[11px] text-muted">{enemy.bio}</p>
@@ -636,7 +636,7 @@ function RosterScreen({
               <img
                 src={`${e.sprite}?v=${SPRITE_V}`}
                 alt={e.name}
-                className="h-12 object-contain sm:h-14"
+                className="h-16 w-full object-contain object-bottom sm:h-20"
                 loading="lazy"
                 crossOrigin="anonymous"
               />
@@ -659,7 +659,7 @@ function RosterScreen({
           <img
             src={`${enemy.sprite}?v=${SPRITE_V}`}
             alt=""
-            className="mx-auto my-2 h-40 object-contain"
+            className="mx-auto my-2 h-48 w-full object-contain object-bottom"
             crossOrigin="anonymous"
           />
           <p className="text-xs text-muted">{enemy.bio}</p>

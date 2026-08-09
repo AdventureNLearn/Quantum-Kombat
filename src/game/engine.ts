@@ -178,7 +178,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = reject;
-    const bust = src.includes("?") ? src : `${src}?v=bog250v3`;
+    const bust = src.includes("?") ? src : `${src}?v=bog250v7`;
     img.src = bust;
   });
 }
@@ -1091,32 +1091,15 @@ function drawFighter(ctx: CanvasRenderingContext2D, state: FightState, f: Fighte
     // heroes face with facing; enemies art faces right by default so flip with -facing
     const flip = f.isPlayer ? f.facing : -f.facing;
     ctx.scale(flip * squashX, squashY);
-    const hid = f.isPlayer ? getHero(state.heroId).id : "enemy";
-    const sizeMap: Record<string, [number, number]> = {
-      bigfoot: [200, 310],
-      quokka: [165, 230],
-      kittsung: [200, 310],
-      war_goose: [185, 305],
-      heartland_depl: [190, 305],
-      ale_planet: [195, 310],
-      green_kahn: [195, 310],
-      scummander: [190, 305],
-      timejunk: [195, 305],
-      stonic: [190, 305],
-      kekius: [195, 300],
-      massie: [185, 295],
-      enemy: [Math.min(250 * f.scale, 290), 270 * f.scale],
-    };
-    const [bw, bh] = sizeMap[hid] ?? [172, 292];
+
+    // Normalized sprites are 256×384 portrait, feet-aligned with head padding.
+    // Fixed on-screen height → consistent scale; aspect always preserved (no head squash).
+    const heroScale = f.isPlayer ? getHero(state.heroId).scale : 1;
+    const baseH = f.isPlayer ? 302 : 270;
+    const drawH = baseH * f.scale * (f.isPlayer ? Math.min(heroScale, 1.1) : 1);
     const aspect = img.width / Math.max(1, img.height);
-    let drawH = bh * f.scale;
-    let drawW = drawH * aspect;
-    const maxW = bw * f.scale * 1.35;
-    if (drawW > maxW) {
-      drawW = maxW;
-      drawH = drawW / aspect;
-    }
-    // single subject only — never draw full multi-cell sheets
+    const drawW = drawH * aspect;
+    // Feet on floor: image bottom at fighter y (FLOOR)
     ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
   } else {
     ctx.fillStyle = f.isPlayer ? getHero(state.heroId).color : f.enemyDef?.color ?? "#84cc16";

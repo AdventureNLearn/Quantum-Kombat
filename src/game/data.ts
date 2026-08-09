@@ -1658,9 +1658,8 @@ export function comboListForHero(hero: FighterDef): { name: string; keys: string
   ];
 }
 
-/** 400 bog challengers — see bogRoster.ts */
+/** 400 bog challengers — full corpus for Custom / GitHub mode. */
 export { BOG_CLASSES, BOG_ROSTER_COUNT, ARCADE_PICK_IDS } from "./bogRoster";
-import { BOG_CLASSES, ARCADE_PICK_IDS } from "./bogRoster";
 
 export const FINAL_BOSS: EnemyClass = {
   id: "omega_grift_lord",
@@ -1675,15 +1674,12 @@ export const FINAL_BOSS: EnemyClass = {
   sprite: "/sprites/bog/omega_grift_lord.png",
   color: "#f43f5e",
   specialName: "Narrative Singularity",
-  bio: "All 400 bog narratives fuse into one ultimate arena boss. Only the champions and the Quantum Frogs can end the climb.",
+  bio: "Apex narrative boss for custom deep-runs. Public pilot climbs the static 10 instead.",
 };
-
-/** Curated arcade path (20 + boss). Full 400 live in Versus / Bog Roster. */
-export const ARCADE_LADDER: EnemyClass[] = [
-  ...ARCADE_PICK_IDS.map((id) => BOG_CLASSES.find((b) => b.id === id)!).filter(Boolean),
-  FINAL_BOSS,
-];
 
 export const ARENA_BG = "/sprites/arena-bg-v2.jpg";
 
 export const ROSTER_COUNT = HEROES.length;
+
+/** @deprecated Use catalog.publicArcadeLadder() — re-exported for compatibility */
+export { publicArcadeLadder as getPublicArcadeLadder } from "./catalog";

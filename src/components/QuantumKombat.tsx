@@ -3,15 +3,28 @@ import {
   HEROES,
   BOG_CLASSES,
   FINAL_BOSS,
-  ARCADE_LADDER,
   getHero,
   comboListForHero,
-  visibleHeroes,
   ANL_UNLOCK_KEY,
   SECRET_HERO_ID,
   type FighterDef,
   type EnemyClass,
 } from "@/game/data";
+import {
+  type GameEdition,
+  type CampaignDef,
+  PILOT_CAMPAIGN,
+  CUSTOM_CAMPAIGNS,
+  ALL_CAMPAIGNS,
+  loadEdition,
+  saveEdition,
+  campaignById,
+  campaignHeroes,
+  campaignEnemies,
+  campaignArcadeLadder,
+  publicHeroes,
+  publicEnemies,
+} from "@/game/catalog";
 import {
   BOG_FACTIONS,
   HERO_FACTIONS,
@@ -47,9 +60,10 @@ import {
   resetKeybinds,
   DEFAULT_KEYBINDS,
 } from "@/game/keybinds";
+import { unlockAudio, installAudioLifecycle, playSfx } from "@/game/audio";
 
-const SPRITE_V = "opaqueFix1";
-type Screen = GameMode;
+const SPRITE_V = "pilotAudit1";
+type Screen = GameMode | "campaigns" | "custom_session";
 type PendingMode = "arcade" | "versus" | null;
 
 /** Lift dark hex accents so names stay readable on dark panels. */
@@ -220,6 +234,14 @@ export function QuantumKombat() {
   const [showHelp, setShowHelp] = useState(false);
   const [showKeys, setShowKeys] = useState(false);
   const [anlUnlocked, setAnlUnlocked] = useState(false);
+  const [edition, setEdition] = useState<GameEdition>(() => {
+    try {
+      return loadEdition();
+    } catch {
+      return "public";
+    }
+  });
+  const [campaignId, setCampaignId] = useState("pilot");
   const [keybinds, setKeybindsUi] = useState<KeybindMap>(() => {
     try {
       return loadKeybinds();
@@ -233,6 +255,14 @@ export function QuantumKombat() {
   const touchUiRef = useRef(isTouchUi);
   touchUiRef.current = isTouchUi;
   const [, tick] = useState(0);
+
+  const campaign: CampaignDef =
+    edition === "public" ? PILOT_CAMPAIGN : campaignById(campaignId);
+  const activeHeroes = campaignHeroes(campaign, anlUnlocked);
+  const activeEnemies = campaignEnemies(campaign);
+  const activeLadder = campaignArcadeLadder(campaign);
+  const ladderRef = useRef(activeLadder);
+  ladderRef.current = activeLadder;
 
   useEffect(() => {
     setAnlUnlocked(readAnlUnlocked());
@@ -252,7 +282,7 @@ export function QuantumKombat() {
     setKeybinds(stateRef.current, next);
   }, []);
 
-  const roster = visibleHeroes(anlUnlocked);
+  const roster = activeHeroes;
   const hero = getHero(stateRef.current.heroId);
   const showCanvas = screen === "fight";
 
@@ -268,41 +298,40 @@ export function QuantumKombat() {
   useEffect(() => {
     let alive = true;
     let last = performance.now();
+    let acc = 0;
+    const STEP = 1 / 60; // fixed sim step — smooth combat, no spiral of death
+    const unsubAudio = installAudioLifecycle();
     (async () => {
       const state = stateRef.current;
-      await preloadAssets(state);
-      // Preload arcade ladder first; rest lazy
-      await Promise.all(
-        ARCADE_LADDER.map(async (e) => {
-          try {
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            await new Promise<void>((res, rej) => {
-              img.onload = () => res();
-              img.onerror = () => rej();
-              img.src = `${e.sprite}?v=${SPRITE_V}`;
-            });
-            state.images.set(e.sprite, img);
-          } catch {
-            /* optional */
-          }
-        }),
-      );
+      // Public pilot: only 10 heroes + 10 enemies. Custom campaigns load their pack.
+      const pack = edition === "public" ? PILOT_CAMPAIGN : campaignById(campaignId);
+      const heroes = campaignHeroes(pack, readAnlUnlocked());
+      const enemies = campaignEnemies(pack).slice(0, 10);
+      await preloadAssets(state, {
+        heroIds: heroes.map((h) => h.id),
+        enemySprites: enemies.map((e) => e.sprite),
+      });
       if (alive) setReady(true);
     })();
 
     const loop = (now: number) => {
       if (!alive) return;
-      const dt = Math.min(0.05, (now - last) / 1000);
+      let frame = Math.min(0.05, (now - last) / 1000);
       last = now;
       const st = stateRef.current;
       if (st.mode === "fight") {
         st.mobileView = touchUiRef.current;
         if (typeof window !== "undefined") (window as unknown as { __qkMobile?: boolean }).__qkMobile = st.mobileView;
-        update(st, dt);
+        // Fixed 60Hz simulation — prevents hitchy multi-frame jumps
+        acc += frame;
+        if (acc > 0.2) acc = 0.2;
+        while (acc >= STEP) {
+          update(st, STEP);
+          acc -= STEP;
+        }
         const canvas = canvasRef.current;
         if (canvas) {
-          const ctx = canvas.getContext("2d");
+          const ctx = canvas.getContext("2d", { alpha: false });
           if (ctx) render(ctx, st);
         }
         if (st.roundOver && st.roundOverTimer <= 0) {
@@ -314,7 +343,7 @@ export function QuantumKombat() {
             setScreen("defeat");
           }
         }
-        tick((n) => n + 1);
+        // Do NOT React-setState every frame — that was the combat stutter.
       }
       requestAnimationFrame(loop);
     };
@@ -322,6 +351,7 @@ export function QuantumKombat() {
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      unsubAudio();
     };
   }, []);
 
@@ -372,9 +402,11 @@ export function QuantumKombat() {
 
   const confirmHeroById = (id: string) => {
     if (id === SECRET_HERO_ID && !anlUnlocked) return;
+    unlockAudio();
+    playSfx("confirm", { characterId: id });
     setHero(stateRef.current, id);
     if (pending === "arcade") {
-      startArcade(stateRef.current, ARCADE_LADDER, id);
+      startArcade(stateRef.current, ladderRef.current, id);
       stateRef.current.mode = "fight";
       setScreen("fight");
     } else if (pending === "versus") {
@@ -385,6 +417,9 @@ export function QuantumKombat() {
   };
 
   const startVs = (def: EnemyClass) => {
+    unlockAudio();
+    playSfx("confirm", { characterId: def.id });
+    playSfx("confirm", { characterId: def.id });
     startVersus(stateRef.current, def, stateRef.current.heroId);
     stateRef.current.mode = "fight";
     setScreen("fight");
@@ -393,11 +428,11 @@ export function QuantumKombat() {
   const onVictoryContinue = () => {
     if (stateRef.current.arcadeMode) {
       const next = stateRef.current.arcadeIndex + 1;
-      if (next >= ARCADE_LADDER.length) {
+      if (next >= ladderRef.current.length) {
         stateRef.current.mode = "arcade_win";
         setScreen("arcade_win");
       } else {
-        advanceArcade(stateRef.current, ARCADE_LADDER);
+        advanceArcade(stateRef.current, ladderRef.current);
         stateRef.current.mode = "fight";
         setScreen("fight");
       }
@@ -408,7 +443,7 @@ export function QuantumKombat() {
 
   const onDefeatContinue = () => {
     if (stateRef.current.arcadeMode) {
-      retryArcadeFight(stateRef.current, ARCADE_LADDER);
+      retryArcadeFight(stateRef.current, ladderRef.current);
       stateRef.current.mode = "fight";
       setScreen("fight");
     } else {
@@ -429,14 +464,22 @@ export function QuantumKombat() {
       {screen === "menu" && (
         <MenuScreen
           anlUnlocked={anlUnlocked}
+          edition={edition}
+          campaign={campaign}
+          heroCount={roster.length}
+          enemyCount={Math.min(10, activeEnemies.length)}
           onUnlockAnl={unlockAnl}
           onArcade={() => {
+            unlockAudio();
+            playSfx("ui");
             setPending("arcade");
             setSelected(0);
             stateRef.current.mode = "hero_select";
             setScreen("hero_select");
           }}
           onVersus={() => {
+            unlockAudio();
+            playSfx("ui");
             setPending("versus");
             setSelected(0);
             stateRef.current.mode = "hero_select";
@@ -447,7 +490,43 @@ export function QuantumKombat() {
             stateRef.current.mode = "roster";
             setScreen("roster");
           }}
+          onCampaigns={() => setScreen("campaigns")}
+          onToggleEdition={() => {
+            const next: GameEdition = edition === "public" ? "custom" : "public";
+            saveEdition(next);
+            setEdition(next);
+            setCampaignId(next === "public" ? "pilot" : campaignId === "pilot" ? "capitol" : campaignId);
+            setReady(false);
+            // reload pack assets
+            const pack = next === "public" ? PILOT_CAMPAIGN : campaignById(campaignId === "pilot" ? "capitol" : campaignId);
+            const heroes = campaignHeroes(pack, anlUnlocked);
+            const enemies = campaignEnemies(pack).slice(0, next === "public" ? 10 : 10);
+            preloadAssets(stateRef.current, {
+              heroIds: heroes.map((h) => h.id),
+              enemySprites: enemies.map((e) => e.sprite),
+            }).then(() => setReady(true));
+          }}
           onHelp={() => setShowHelp(true)}
+        />
+      )}
+
+      {screen === "campaigns" && (
+        <CampaignScreen
+          edition={edition}
+          campaignId={campaignId}
+          onSelect={(id) => {
+            setCampaignId(id);
+            const pack = campaignById(id);
+            setReady(false);
+            const heroes = campaignHeroes(pack, anlUnlocked);
+            const enemies = campaignEnemies(pack).slice(0, 10);
+            preloadAssets(stateRef.current, {
+              heroIds: heroes.map((h) => h.id),
+              enemySprites: enemies.map((e) => e.sprite),
+            }).then(() => setReady(true));
+            setScreen("menu");
+          }}
+          onBack={() => setScreen("menu")}
         />
       )}
 
@@ -466,6 +545,7 @@ export function QuantumKombat() {
 
       {screen === "versus_select" && (
         <VersusSelect
+          enemies={activeEnemies.slice(0, edition === "public" ? 10 : activeEnemies.length)}
           selected={selected}
           onSelect={setSelected}
           onFight={(def) => startVs(def)}
@@ -477,7 +557,14 @@ export function QuantumKombat() {
       )}
 
       {screen === "roster" && (
-        <RosterScreen selected={selected} onSelect={setSelected} onBack={goMenu} />
+        <RosterScreen
+          enemies={activeEnemies.slice(0, edition === "public" ? 10 : activeEnemies.length)}
+          edition={edition}
+          campaignName={campaign.name}
+          selected={selected}
+          onSelect={setSelected}
+          onBack={goMenu}
+        />
       )}
 
       {screen === "victory" && (
@@ -486,6 +573,7 @@ export function QuantumKombat() {
           fatality={stateRef.current.fatalityDone}
           arcade={stateRef.current.arcadeMode}
           index={stateRef.current.arcadeIndex}
+          ladderLen={ladderRef.current.length}
           hero={getHero(stateRef.current.heroId)}
           enemyName={stateRef.current.enemy.name}
           onContinue={onVictoryContinue}
@@ -499,6 +587,7 @@ export function QuantumKombat() {
           fatality={false}
           arcade={stateRef.current.arcadeMode}
           index={stateRef.current.arcadeIndex}
+          ladderLen={ladderRef.current.length}
           hero={getHero(stateRef.current.heroId)}
           enemyName={stateRef.current.enemy.name}
           onContinue={onDefeatContinue}
@@ -510,8 +599,8 @@ export function QuantumKombat() {
         <div className="relative z-10 flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
           <div className="font-display text-4xl text-primary text-glow sm:text-5xl">ARCADE CLEAR</div>
           <p className="max-w-md text-muted">
-            {getHero(stateRef.current.heroId).name} conquered the arcade ladder. Versus still holds{" "}
-            {BOG_CLASSES.length} bog challengers — pick a rival and keep fighting.
+            {getHero(stateRef.current.heroId).name} cleared the {campaign.name} ladder (
+            {ladderRef.current.length} fights). Versus still has the active session pack — or open Custom Mode for more campaigns.
           </p>
           <MenuBtn primary onClick={goMenu}>
             Title Screen
@@ -642,16 +731,28 @@ function MenuScreen({
   onArcade,
   onVersus,
   onRoster,
+  onCampaigns,
+  onToggleEdition,
   onHelp,
   anlUnlocked,
   onUnlockAnl,
+  edition,
+  campaign,
+  heroCount,
+  enemyCount,
 }: {
   onArcade: () => void;
   onVersus: () => void;
   onRoster: () => void;
+  onCampaigns: () => void;
+  onToggleEdition: () => void;
   onHelp: () => void;
   anlUnlocked: boolean;
   onUnlockAnl: () => void;
+  edition: GameEdition;
+  campaign: CampaignDef;
+  heroCount: number;
+  enemyCount: number;
 }) {
   const [creditTaps, setCreditTaps] = useState(0);
   const [flash, setFlash] = useState(false);
@@ -666,17 +767,15 @@ function MenuScreen({
     }
   };
 
+  const isPublic = edition === "public";
+
   return (
     <div className="relative z-10 flex h-full w-full flex-col overflow-hidden bg-bg">
-      {/* Cover art — high visibility */}
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-[center_30%]"
-        style={{
-          backgroundImage: "url('/title-hero.jpg?v=playerCover1')",
-        }}
+        style={{ backgroundImage: "url('/title-hero.jpg?v=playerCover1')" }}
         aria-hidden
       />
-      {/* Soft edge vignette only — keep center art bright */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -686,7 +785,6 @@ function MenuScreen({
         aria-hidden
       />
 
-      {/* Centered stack with glass panel for readable menus */}
       <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-4 py-8 sm:py-10">
         <div className="mx-auto flex w-full max-w-[22rem] flex-col items-center text-center sm:max-w-md">
           <div className="w-full rounded-2xl border border-white/10 bg-bg/70 px-5 py-6 shadow-[0_12px_48px_rgba(0,0,0,0.55)] backdrop-blur-md sm:px-7 sm:py-7">
@@ -697,12 +795,17 @@ function MenuScreen({
               QUANTUM
               <br className="sm:hidden" /> KOMBAT
             </h1>
-            <p className="mt-4 w-full text-balance text-xs leading-relaxed text-muted sm:text-sm">
-              {HEROES.filter((h) => !h.secret).length}
-              {anlUnlocked ? "+1" : ""} champions · Q-finishers · motion inputs
+            <p className="mt-3 font-display text-[10px] tracking-[0.2em] text-accent sm:text-xs">
+              {isPublic ? "PUBLIC PILOT" : "CUSTOM / GITHUB"} · {campaign.name.toUpperCase()}
+            </p>
+            <p className="mt-3 w-full text-balance text-xs leading-relaxed text-muted sm:text-sm">
+              {heroCount}
+              {anlUnlocked ? "+1" : ""} champions · {enemyCount} active rivals
               <br className="hidden sm:block" />
               <span className="sm:hidden"> · </span>
-              {BOG_CLASSES.length} bog challengers · Quantum Frog assists
+              {isPublic
+                ? "Slim 10×10 session · Quantum Frog assists"
+                : "Focused campaigns · full corpus on demand"}
             </p>
 
             {(flash || anlUnlocked) && (
@@ -717,17 +820,29 @@ function MenuScreen({
 
             <div className="mt-6 flex w-full flex-col gap-2.5 sm:mt-7 sm:gap-3">
               <MenuBtn primary onClick={onArcade}>
-                ARCADE LADDER
+                ARCADE · {enemyCount} FIGHTS
               </MenuBtn>
               <MenuBtn onClick={onVersus}>VERSUS</MenuBtn>
-              <MenuBtn onClick={onRoster}>BOG ROSTER</MenuBtn>
+              <MenuBtn onClick={onRoster}>
+                {isPublic ? "PILOT ROSTER" : "SESSION ROSTER"}
+              </MenuBtn>
+              {!isPublic && (
+                <MenuBtn onClick={onCampaigns}>CAMPAIGNS</MenuBtn>
+              )}
               <MenuBtn onClick={onHelp}>MOVES / HELP</MenuBtn>
+              <button
+                type="button"
+                onClick={onToggleEdition}
+                className="w-full rounded-lg border border-dashed border-primary/40 px-3 py-2 text-center font-display text-[11px] tracking-wide text-primary/90 hover:bg-primary/10"
+              >
+                {isPublic ? "OPEN CUSTOM MODE (GITHUB)" : "BACK TO PUBLIC PILOT"}
+              </button>
             </div>
 
             <p className="mt-5 w-full text-[10px] leading-snug text-muted/90 sm:text-[11px]">
-              Move WASD / Arrows · Punch J · Heavy K · Kick L
+              Public release loads only 10 heroes + 10 enemies.
               <br />
-              Special I · Assist U · Block ↓
+              Custom mode unlocks campaigns & the full corpus.
             </p>
           </div>
         </div>
@@ -741,6 +856,58 @@ function MenuScreen({
       >
         ANL Productions
       </button>
+    </div>
+  );
+}
+
+function CampaignScreen({
+  edition,
+  campaignId,
+  onSelect,
+  onBack,
+}: {
+  edition: GameEdition;
+  campaignId: string;
+  onSelect: (id: string) => void;
+  onBack: () => void;
+}) {
+  const list = edition === "public" ? [PILOT_CAMPAIGN] : ALL_CAMPAIGNS;
+  return (
+    <div className="relative z-10 flex h-full flex-col gap-3 overflow-hidden p-3 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="font-display text-xl text-primary">CAMPAIGNS</h2>
+          <p className="text-xs text-muted">Each pack is a focused ~10×10 session — not the full wall of 400.</p>
+        </div>
+        <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">
+          Back
+        </button>
+      </div>
+      <div className="grid min-h-0 flex-1 gap-2 overflow-y-auto sm:grid-cols-2">
+        {list.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => onSelect(c.id)}
+            className={`panel-glass rounded-xl p-4 text-left transition hover:border-primary/50 ${
+              campaignId === c.id ? "ring-2 ring-primary" : ""
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-sm text-fg">{c.name}</h3>
+              <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[9px] font-display text-primary">
+                {c.tier === "public" ? "PILOT" : "CUSTOM"}
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] text-accent">{c.tagline}</p>
+            <p className="mt-2 text-xs leading-relaxed text-muted">{c.description}</p>
+            <p className="mt-3 font-mono text-[10px] text-muted">
+              {(c.id === "full_custom" ? HEROES.length : c.heroIds.length)} heroes ·{" "}
+              {(c.id === "full_custom" ? BOG_CLASSES.length : c.enemyIds.length)} rivals · 10-fight ladder
+            </p>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -908,100 +1075,66 @@ function HeroSelect({
 }
 
 function VersusSelect({
+  enemies,
   selected,
   onSelect,
   onFight,
   onBack,
 }: {
+  enemies: EnemyClass[];
   selected: number;
   onSelect: (i: number) => void;
   onFight: (def: EnemyClass) => void;
   onBack: () => void;
 }) {
-  const [q, setQ] = useState("");
-  const [faction, setFaction] = useState("all");
-  const list = [...BOG_CLASSES, FINAL_BOSS];
-  const filtered = list
-    .map((e, i) => ({ e, i }))
-    .filter(({ e }) => {
-      if (faction !== "all") {
-        const f = BOG_FACTIONS.find((x) => x.id === faction);
-        if (f && !f.titles.includes(e.title) && e.id !== "omega_grift_lord") return false;
-      }
-      if (!q.trim()) return true;
-      const qq = q.toLowerCase();
-      return `${e.name} ${e.title} ${e.specialName} ${e.bio}`.toLowerCase().includes(qq);
-    });
+  const list = enemies;
   const enemy = list[selected] ?? list[0];
+  if (!enemy) {
+    return (
+      <div className="flex h-full items-center justify-center text-muted">
+        No rivals in this session pack.
+        <button type="button" className="ml-2 underline" onClick={onBack}>
+          Back
+        </button>
+      </div>
+    );
+  }
   const fac = factionForEnemy(enemy);
   return (
     <div className="relative z-10 flex h-full flex-col gap-2 overflow-hidden p-2 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-xl text-primary">SELECT OPPONENT</h2>
-        <div className="flex flex-1 items-center justify-end gap-2">
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={`Search ${list.length}…`}
-            className="w-36 rounded-md border border-border bg-bg/60 px-2 py-1 text-xs sm:w-48"
-          />
-          <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">
-            Back
-          </button>
+        <div>
+          <h2 className="font-display text-xl text-primary">SELECT OPPONENT</h2>
+          <p className="text-[10px] text-muted">Active session pack · {list.length} rivals</p>
         </div>
-      </div>
-      <div className="flex flex-wrap gap-1">
-        <button
-          type="button"
-          onClick={() => setFaction("all")}
-          className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
-            faction === "all" ? "bg-primary text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
-          }`}
-        >
-          All ({list.length})
+        <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">
+          Back
         </button>
-        {BOG_FACTIONS.map((f) => {
-          const n = list.filter((e) => f.titles.includes(e.title)).length;
-          if (!n) return null;
-          return (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFaction(f.id)}
-              className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
-                faction === f.id ? "text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
-              }`}
-              style={faction === f.id ? { background: f.color } : undefined}
-            >
-              {f.label} ({n})
-            </button>
-          );
-        })}
       </div>
       <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[1fr_260px]">
-        <div className="grid grid-cols-4 content-start gap-1 overflow-y-auto sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8">
-          {filtered.map(({ e, i }) => (
+        <div className="grid grid-cols-2 content-start gap-2 overflow-y-auto sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          {list.map((e, i) => (
             <button
               key={e.id}
               type="button"
               onClick={() => onSelect(i)}
               onDoubleClick={() => onFight(e)}
-              className={`panel-glass flex flex-col items-center rounded-md p-1 ${
+              className={`panel-glass flex flex-col items-center rounded-md p-2 ${
                 selected === i ? "ring-2 ring-primary" : ""
               }`}
             >
               <FitPortrait
                 src={`${e.sprite}?v=${SPRITE_V}`}
                 alt={e.name}
-                className="h-20 w-full rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75 sm:h-24"
+                className="h-28 w-full rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75 sm:h-32"
               />
               <span
-                className="mt-0.5 line-clamp-2 text-center font-display text-[10px] leading-tight text-fg"
+                className="mt-1 line-clamp-2 text-center font-display text-[11px] leading-tight text-fg"
                 style={nameTextStyle(e.color)}
               >
                 {e.name}
               </span>
-              <span className="text-[7px] text-muted">
+              <span className="text-[8px] text-muted">
                 T{e.tier} · {tierLabel(e.tier)}
               </span>
             </button>
@@ -1028,9 +1161,6 @@ function VersusSelect({
             <p className="font-display text-sm" style={nameTextStyle(enemy.color)}>
               {enemy.specialName}
             </p>
-            <p className="mt-1 text-[10px] text-muted">
-              Light · Heavy · Kick · Super · Aggro {Math.round(enemy.aggression * 100)}%
-            </p>
           </div>
           <button
             type="button"
@@ -1046,132 +1176,75 @@ function VersusSelect({
 }
 
 function RosterScreen({
+  enemies,
+  edition,
+  campaignName,
   selected,
   onSelect,
   onBack,
 }: {
+  enemies: EnemyClass[];
+  edition: GameEdition;
+  campaignName: string;
   selected: number;
   onSelect: (i: number) => void;
   onBack: () => void;
 }) {
-  const [q, setQ] = useState("");
-  const [faction, setFaction] = useState("all");
-  const list = [...BOG_CLASSES, FINAL_BOSS];
-  const filtered = list
-    .map((e, i) => ({ e, i }))
-    .filter(({ e }) => {
-      if (faction !== "all") {
-        const f = BOG_FACTIONS.find((x) => x.id === faction);
-        if (f && !f.titles.includes(e.title) && e.id !== "omega_grift_lord") return false;
-      }
-      if (!q.trim()) return true;
-      const qq = q.toLowerCase();
-      return `${e.name} ${e.title} ${e.specialName} ${e.bio}`.toLowerCase().includes(qq);
-    });
+  const list = enemies;
   const enemy = list[selected] ?? list[0];
-  const fac = factionForEnemy(enemy);
   return (
     <div className="relative z-10 flex h-full flex-col gap-2 overflow-hidden p-2 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-lg text-primary sm:text-xl">
-          BOG ROSTER — {BOG_CLASSES.length} CHALLENGERS · 10 FACTIONS
-        </h2>
-        <div className="flex flex-1 items-center justify-end gap-2">
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search or pick a faction…"
-            className="w-36 rounded-md border border-border bg-bg/60 px-2 py-1 text-xs sm:w-48"
-          />
-          <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">
-            Back
-          </button>
+        <div>
+          <h2 className="font-display text-lg text-primary sm:text-xl">
+            {edition === "public" ? "PILOT ROSTER" : "SESSION ROSTER"} · {list.length}
+          </h2>
+          <p className="text-[10px] text-muted">{campaignName} · active pack only (not the full 400)</p>
         </div>
-      </div>
-      <div className="flex flex-wrap gap-1">
-        <button
-          type="button"
-          onClick={() => setFaction("all")}
-          className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
-            faction === "all" ? "bg-primary text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
-          }`}
-        >
-          All ({list.length})
+        <button type="button" onClick={onBack} className="rounded-md border border-border px-3 py-1.5 text-sm">
+          Back
         </button>
-        {BOG_FACTIONS.map((f) => {
-          const n = list.filter((e) => f.titles.includes(e.title)).length;
-          if (!n) return null;
-          return (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFaction(f.id)}
-              className={`rounded-full px-2 py-0.5 font-display text-[10px] ${
-                faction === f.id ? "text-bg" : "bg-bg/40 text-muted ring-1 ring-border"
-              }`}
-              style={faction === f.id ? { background: f.color } : undefined}
-            >
-              {f.label} ({n})
-            </button>
-          );
-        })}
       </div>
-      <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[1fr_280px]">
-        <div className="grid grid-cols-4 content-start gap-1 overflow-y-auto sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8">
-          {filtered.map(({ e, i }) => (
-            <button
-              key={e.id}
-              type="button"
-              onClick={() => onSelect(i)}
-              className={`panel-glass flex flex-col items-center rounded-md p-1 ${
-                selected === i ? "ring-2 ring-primary" : ""
-              }`}
-            >
-              <FitPortrait
-                src={`${e.sprite}?v=${SPRITE_V}`}
-                alt={e.name}
-                className="h-20 w-full rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75 sm:h-24"
-              />
-              <span
-                className="mt-0.5 line-clamp-2 text-center font-display text-[10px] leading-tight text-fg"
-                style={nameTextStyle(e.color)}
+      {!enemy ? (
+        <p className="text-muted">Empty pack.</p>
+      ) : (
+        <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[1fr_280px]">
+          <div className="grid grid-cols-2 content-start gap-2 overflow-y-auto sm:grid-cols-3 md:grid-cols-4">
+            {list.map((e, i) => (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => onSelect(i)}
+                className={`panel-glass flex flex-col items-center rounded-md p-2 ${
+                  selected === i ? "ring-2 ring-primary" : ""
+                }`}
               >
-                {e.name}
-              </span>
-              <span className="text-[7px] text-muted">T{e.tier}</span>
-            </button>
-          ))}
-        </div>
-        <div className="panel-glass overflow-y-auto rounded-xl p-3">
-          <h3 className="font-display text-base" style={nameTextStyle(enemy.color)}>
-            {enemy.name}
-          </h3>
-          <p className="text-[10px] text-primary">
-            {enemy.title} · {fac.label} · Tier {enemy.tier} ({tierLabel(enemy.tier)})
-          </p>
-          <FitPortrait
-            src={`${enemy.sprite}?v=${SPRITE_V}`}
-            alt=""
-            className="mx-auto my-2 h-48 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70"
-          />
-          <div className="rounded-md border border-accent/25 bg-accent/5 p-2">
-            <p className="font-display text-[9px] tracking-[0.18em] text-accent">GAFFE FILE</p>
-            <p className="mt-1 text-[12px] leading-snug text-fg/90">{enemy.bio}</p>
+                <FitPortrait
+                  src={`${e.sprite}?v=${SPRITE_V}`}
+                  alt={e.name}
+                  className="h-28 w-full rounded bg-gradient-to-b from-slate-600/35 to-slate-900/75"
+                />
+                <span className="mt-1 line-clamp-2 text-center font-display text-[11px]" style={nameTextStyle(e.color)}>
+                  {e.name}
+                </span>
+              </button>
+            ))}
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-1 text-[10px]">
-            <div>HP {enemy.maxHp}</div>
-            <div>SPD {enemy.speed}</div>
-            <div>DMG ×{enemy.damage}</div>
-            <div>DEF ×{enemy.defense}</div>
-          </div>
-          <div className="mt-2 rounded-md bg-primary/10 p-2">
-            <p className="font-display text-[10px] text-primary">SIGNATURE MOVE</p>
-            <p className="font-display text-sm" style={nameTextStyle(enemy.color)}>
-              {enemy.specialName}
-            </p>
+          <div className="panel-glass overflow-y-auto rounded-xl p-3">
+            <h3 className="font-display text-sm" style={nameTextStyle(enemy.color)}>
+              {enemy.name}
+            </h3>
+            <p className="text-[10px] text-primary">{enemy.title}</p>
+            <FitPortrait
+              src={`${enemy.sprite}?v=${SPRITE_V}`}
+              alt=""
+              className="mx-auto my-2 h-48 w-full rounded-lg bg-gradient-to-b from-slate-600/35 to-slate-900/70"
+            />
+            <p className="text-xs leading-relaxed text-muted">{enemy.bio}</p>
+            <p className="mt-2 font-display text-sm text-accent">{enemy.specialName}</p>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -1181,6 +1254,7 @@ function EndScreen({
   fatality,
   arcade,
   index,
+  ladderLen,
   hero,
   enemyName,
   onContinue,
@@ -1190,6 +1264,7 @@ function EndScreen({
   fatality: boolean;
   arcade: boolean;
   index: number;
+  ladderLen: number;
   hero: FighterDef;
   enemyName: string;
   onContinue: () => void;
@@ -1202,7 +1277,7 @@ function EndScreen({
       </div>
       <p className="max-w-md text-muted">
         {win
-          ? `${hero.name} defeated ${enemyName}${arcade ? ` · Arcade ${index + 1}/${ARCADE_LADDER.length}` : ""}`
+          ? `${hero.name} defeated ${enemyName}${arcade ? ` · Arcade ${index + 1}/${ladderLen}` : ""}`
           : `${enemyName} put ${hero.name} in the mud.`}
       </p>
       <div className="flex w-full max-w-xs flex-col gap-2">
@@ -1480,7 +1555,7 @@ function HelpModal({
         </button>
         <p className="text-xs text-muted">
           On phones, use the arcade pad (D-pad + LP/HP/KICK). Keyboard binds only apply to keyboards —
-          remap anytime. Arcade is a curated 20-fight climb. Versus unlocks all {BOG_CLASSES.length} bog
+          remap anytime. Public pilot is a 10-fight climb with 10 champions. Custom mode unlocks campaigns & the full bog
           challengers.
         </p>
       </div>

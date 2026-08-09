@@ -17,7 +17,7 @@ export const Route = createRootRoute({
       { title: APP_NAME },
       {
         name: "description",
-        content: "Quantum Kombat — 52 champions, 400 bog challengers, quantum frog assists. Arcade and versus fighting.",
+        content: "Quantum Kombat — public pilot: 10 champions vs 10 bog rivals. Custom mode unlocks focused campaigns and the full corpus.",
       },
       { name: "apple-mobile-web-app-title", content: APP_NAME },
       { name: "theme-color", content: "#05080f" },

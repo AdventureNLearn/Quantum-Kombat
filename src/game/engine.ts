@@ -19,6 +19,7 @@ import {
   actionForCode,
   loadKeybinds,
 } from "./keybinds";
+import { playMoveStart, playMoveHit, playSfx, speakPhrase } from "./audio";
 
 export type AttackAction = "light" | "heavy" | "kick" | "special" | "assist" | "wave" | "fatality";
 
@@ -189,9 +190,15 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
+    img.decoding = "async";
+    img.onload = () => {
+      // decode() avoids hitch on first drawImage
+      if (img.decode) {
+        img.decode().then(() => resolve(img)).catch(() => resolve(img));
+      } else resolve(img);
+    };
     img.onerror = reject;
-    const bust = src.includes("?") ? src : `${src}?v=opaqueFix1`;
+    const bust = src.includes("?") ? src : `${src}?v=pilotAudit1`;
     img.src = bust;
   });
 }
@@ -320,17 +327,33 @@ function makeEnemyFromClass(def: EnemyClass | null): FighterState {
   });
 }
 
-export async function preloadAssets(state: FightState) {
+export async function preloadAssets(
+  state: FightState,
+  opts?: { heroIds?: string[]; enemySprites?: string[] },
+) {
   try {
     state.bgImage = await loadImage(ARENA_BG);
   } catch {
     state.bgImage = null;
   }
   const urls = new Set<string>();
-  for (const hero of HEROES) {
-    Object.values(hero.sprites).forEach((u) => urls.add(u));
-  }
   Object.values(FROG_SPRITES).forEach((u) => urls.add(u));
+
+  // Only load the session roster — never the full 400+ corpus on public pilot.
+  if (opts?.heroIds?.length) {
+    for (const id of opts.heroIds) {
+      const hero = getHero(id);
+      Object.values(hero.sprites).forEach((u) => urls.add(u));
+    }
+  } else {
+    for (const hero of HEROES.slice(0, 10)) {
+      Object.values(hero.sprites).forEach((u) => urls.add(u));
+    }
+  }
+  if (opts?.enemySprites?.length) {
+    for (const u of opts.enemySprites) urls.add(u);
+  }
+
   await Promise.all(
     [...urls].map(async (u) => {
       try {
@@ -404,8 +427,10 @@ function beginFight(state: FightState, enemy: EnemyClass) {
   state.fatalityDone = false;
   state.comboText = "";
   state.comboTextTimer = 0;
-  state.announcer = pick(FIGHT_LINES);
-  state.announcerTimer = 1.5;
+  // Character intro callout (player line)
+  const introLine = speakPhrase(state.heroId, "intro", { force: true });
+  state.announcer = introLine || pick(FIGHT_LINES);
+  state.announcerTimer = 2.0;
   state.shake = 0;
   state.hitStop = 0;
   state.inputBuffer = [];
@@ -542,6 +567,14 @@ export function tryPlayerAction(state: FightState, action: ActionId | AttackActi
   }
 }
 
+function characterIdOf(state: FightState, f: FighterState): string {
+  return f.isPlayer ? state.heroId : (f.enemyDef?.id ?? "bog");
+}
+
+function panOf(f: FighterState): number {
+  return clamp((f.x / W) * 2 - 1, -0.85, 0.85);
+}
+
 function startMove(state: FightState, f: FighterState, moveId: MoveId) {
   const moves = f.isPlayer ? state.heroMoves : MOVES;
   const m = moves[moveId];
@@ -552,11 +585,32 @@ function startMove(state: FightState, f: FighterState, moveId: MoveId) {
   f.attackPhase = "startup";
   f.attackTimer = Math.max(0.03, m.startup);
   f.hitThisAttack = false;
-  f.sprite = m.sprite;
+  // Keep idle during startup wind-up — snap to attack pose on active (smoother than full-duration freeze frame)
+  f.sprite = m.startup > 0.08 ? (f.grounded ? "idle" : "jump") : m.sprite;
   f.animTimer = 0;
   f.vx *= 0.3;
   f.poseFlash = 0.12;
   f.lunge = 0;
+  playMoveStart(m.sfx, characterIdOf(state, f), panOf(f));
+  // Catchphrases on specials / supers / finish
+  if (
+    moveId === "special" ||
+    moveId === "hadouken" ||
+    moveId === "shoryuken" ||
+    moveId === "tatsumaki" ||
+    moveId === "frog_assist"
+  ) {
+    const line = speakPhrase(characterIdOf(state, f), "special");
+    if (line && f.isPlayer) {
+      state.announcer = line;
+      state.announcerTimer = 1.4;
+    }
+  }
+  if (moveId === "fatality") {
+    const line = speakPhrase(characterIdOf(state, f), "finish", { force: true });
+    state.announcer = line || "Q-FINISH";
+    state.announcerTimer = 2.6;
+  }
 
   if (moveId === "shoryuken") {
     f.vy = -(f.isPlayer ? getHero(state.heroId).jumpPower * 0.88 : 640);
@@ -575,8 +629,6 @@ function startMove(state: FightState, f: FighterState, moveId: MoveId) {
     spawnFrog(state, f);
   }
   if (moveId === "fatality") {
-    state.announcer = "Q-FINISH";
-    state.announcerTimer = 2.6;
     state.shake = 20;
     f.lunge = f.facing * 40;
   }
@@ -626,6 +678,9 @@ export function update(state: FightState, dt: number) {
 
   if (state.hitStop > 0) {
     state.hitStop -= dt;
+    // Keep particles ticking so freeze doesn't look like a dropped frame
+    updateParticles(state, dt * 0.35);
+    if (state.shake > 0) state.shake *= 0.88;
     return;
   }
 
@@ -690,9 +745,17 @@ function endRound(state: FightState, result: "win" | "lose") {
   state.roundResult = result;
   state.roundOverTimer = 2.0;
   if (result === "win") {
-    state.announcer = state.fatalityDone ? "Q-FINISH" : pick(WIN_LINES);
+    const line = speakPhrase(
+      state.heroId,
+      state.fatalityDone ? "finish" : "win",
+      { force: true },
+    );
+    state.announcer = line || (state.fatalityDone ? "Q-FINISH" : pick(WIN_LINES));
+    playSfx(state.fatalityDone ? "fatality" : "win", { characterId: state.heroId, volume: 0.55 });
   } else {
-    state.announcer = pick(LOSE_LINES);
+    const lose = speakPhrase(state.heroId, "lose", { force: true });
+    state.announcer = lose || pick(LOSE_LINES);
+    playSfx("ko", { characterId: state.enemy.enemyDef?.id ?? "bog", volume: 0.85 });
   }
   state.announcerTimer = 2;
   state.player.attackPhase = "none";
@@ -733,6 +796,7 @@ function updateFighter(state: FightState, f: FighterState, dt: number, isPlayer:
         f.vy = -jumpPower;
         f.grounded = false;
         f.sprite = "jump";
+        playSfx("jump", { characterId: characterIdOf(state, f), pan: panOf(f), volume: 0.7 });
       }
       // one-shot mobile / arcade pad attacks
       if (state.touch.light) {
@@ -773,10 +837,10 @@ function updateFighter(state: FightState, f: FighterState, dt: number, isPlayer:
       if (!f.grounded) f.sprite = "jump";
       else if (f.crouching) f.sprite = "idle";
       else if (Math.abs(f.vx) > 25) {
-        // walk cycle — alternate idle frames cleanly (no multi-char sheets)
-        f.sprite = Math.floor(f.animTimer * 8) % 2 === 0 ? "idle" : "idle2";
+        // walk cycle — ~5 fps alternate (less flicker than *8)
+        f.sprite = Math.floor(f.animTimer * 5) % 2 === 0 ? "idle" : "idle2";
       } else {
-        f.sprite = Math.floor(f.animTimer * 2.2) % 2 === 0 ? "idle" : "idle2";
+        f.sprite = Math.floor(f.animTimer * 1.6) % 2 === 0 ? "idle" : "idle2";
       }
     }
   }
@@ -786,10 +850,14 @@ function updateFighter(state: FightState, f: FighterState, dt: number, isPlayer:
     const moves = isPlayer ? state.heroMoves : MOVES;
     const m = moves[f.currentMove];
     f.attackTimer -= dt;
-    f.sprite = m.sprite;
+    // Active + recovery show the attack pose; startup holds wind-up (set in startMove)
+    if (f.attackPhase === "active" || f.attackPhase === "recovery") {
+      f.sprite = m.sprite;
+    }
     if (f.attackPhase === "startup" && f.attackTimer <= 0) {
       f.attackPhase = "active";
       f.attackTimer = m.active;
+      f.sprite = m.sprite;
       f.poseFlash = 0.1;
       if (m.projectile) spawnProjectile(state, f, m);
     } else if (f.attackPhase === "active") {
@@ -815,11 +883,15 @@ function updateFighter(state: FightState, f: FighterState, dt: number, isPlayer:
   } else {
     if (f.attackPhase !== "none" || f.hitstun > 0) f.vx *= GROUND_FRICTION;
   }
+  const wasGrounded = f.grounded;
   f.x += f.vx * dt;
   f.y += f.vy * dt;
   if (f.y >= FLOOR) {
     f.y = FLOOR;
     f.vy = 0;
+    if (!wasGrounded) {
+      playSfx("land", { characterId: characterIdOf(state, f), pan: panOf(f), volume: 0.55 });
+    }
     f.grounded = true;
   } else {
     f.grounded = false;
@@ -845,7 +917,8 @@ function applyHit(state: FightState, attacker: FighterState, target: FighterStat
     target.hp = Math.max(0, target.hp - chip);
     target.vx = attacker.facing * 90;
     spawnSparks(state, target.x, target.y - 100, "#94a3b8", 6);
-    state.hitStop = 0.035;
+    state.hitStop = 0.028;
+    playSfx("block", { characterId: characterIdOf(state, target), pan: panOf(target) });
     return;
   }
 
@@ -882,8 +955,23 @@ function applyHit(state: FightState, attacker: FighterState, target: FighterStat
 
   const color = attacker.isPlayer ? getHero(state.heroId).color : target.enemyDef?.color ?? "#84cc16";
   spawnSparks(state, target.x - attacker.facing * 20, target.y - 100, color, 10 + Math.floor(m.damage / 20));
-  state.hitStop = m.fatality ? 0.22 : m.damage > 100 ? 0.09 : 0.055;
-  state.shake = Math.min(16, 4 + m.damage / 30);
+  // Shorter hitstop — long freezes make combat feel like discrete frames
+  state.hitStop = m.fatality ? 0.14 : m.damage > 100 ? 0.055 : 0.032;
+  state.shake = Math.min(14, 3 + m.damage / 34);
+  playMoveHit(m.sfx, characterIdOf(state, attacker), panOf(target));
+  if (attacker.isPlayer && attacker.combo >= 3 && Math.random() < 0.35) {
+    const line = speakPhrase(characterIdOf(state, attacker), "hit");
+    if (line) {
+      state.comboText = line;
+      state.comboTextTimer = 1.0;
+    }
+  } else if (!attacker.isPlayer && Math.random() < 0.18) {
+    const line = speakPhrase(characterIdOf(state, attacker), "taunt");
+    if (line) {
+      state.announcer = line;
+      state.announcerTimer = 1.1;
+    }
+  }
 }
 
 function spawnSparks(state: FightState, x: number, y: number, color: string, n: number) {
@@ -1014,6 +1102,9 @@ export function render(ctx: CanvasRenderingContext2D, state: FightState) {
   // Always render the designed 16:9 arena. Layout (letterbox / side controls)
   // is CSS — never crop or re-zoom the combat camera (breaks fighter composition).
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  // "medium" is cheaper than "high" and still clean at 1280×720
+  ctx.imageSmoothingQuality = "medium";
   ctx.fillStyle = "#05080f";
   ctx.fillRect(0, 0, W, H);
 
@@ -1039,12 +1130,23 @@ export function render(ctx: CanvasRenderingContext2D, state: FightState) {
 
   for (const p of state.projectiles) {
     ctx.save();
-    ctx.shadowColor = p.color;
-    ctx.shadowBlur = 18;
+    // Soft glow via layered fills — no drop-shadow filter (expensive + muddy)
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius * 1.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.arc(p.x - p.radius * 0.2, p.y - p.radius * 0.2, p.radius * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 
@@ -1118,10 +1220,7 @@ function drawFighter(ctx: CanvasRenderingContext2D, state: FightState, f: Fighte
   const drawX = f.x + f.lunge;
 
   ctx.save();
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
-  ctx.beginPath();
-  ctx.ellipse(drawX, FLOOR + 6, 48 * f.scale * squashX, 11, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // No ground blob shadows — clean fighter silhouettes only
 
   if (f.hitstun > 0) {
     ctx.globalAlpha = 0.88;
@@ -1155,8 +1254,6 @@ function drawFighter(ctx: CanvasRenderingContext2D, state: FightState, f: Fighte
     if (!(f.invuln > 0 && Math.floor(f.invuln * 22) % 2 === 0)) {
       ctx.globalAlpha = 1;
     }
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
   } else {
     ctx.fillStyle = f.isPlayer ? getHero(state.heroId).color : f.enemyDef?.color ?? "#84cc16";
@@ -1174,6 +1271,24 @@ function drawFighter(ctx: CanvasRenderingContext2D, state: FightState, f: Fighte
     ctx.arc(drawX, f.y - 90, 48, 0, Math.PI * 2);
     ctx.stroke();
   }
+}
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
 }
 
 function drawHud(ctx: CanvasRenderingContext2D, state: FightState) {
@@ -1243,10 +1358,22 @@ function drawHud(ctx: CanvasRenderingContext2D, state: FightState) {
 
   if (state.announcerTimer > 0) {
     ctx.textAlign = "center";
-    ctx.font = "bold 48px ui-sans-serif, system-ui";
+    const a = clamp(state.announcerTimer, 0, 1);
+    ctx.globalAlpha = a;
+    // Callout plate
+    const msg = state.announcer;
+    ctx.font = "bold 36px Orbitron, ui-sans-serif, system-ui";
+    const tw = Math.min(W * 0.82, ctx.measureText(msg).width + 48);
+    const bx = W / 2 - tw / 2;
+    const by = H * 0.34;
+    ctx.fillStyle = "rgba(5,8,15,0.72)";
+    ctx.strokeStyle = "rgba(34,211,238,0.55)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, bx, by - 28, tw, 52, 10);
+    ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = "#f8fafc";
-    ctx.globalAlpha = clamp(state.announcerTimer, 0, 1);
-    ctx.fillText(state.announcer, W / 2, H * 0.38);
+    ctx.fillText(msg, W / 2, by + 8);
     ctx.globalAlpha = 1;
   }
 

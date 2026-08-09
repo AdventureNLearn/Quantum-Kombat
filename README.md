@@ -1,42 +1,58 @@
 # Quantum Kombat
 
-Private swamp-bog fighting game — satire of media, tech, politics, and the grift economy.
+**Public release** — swamp-bog fighter satire. Slim pilot pack, custom campaigns for the full corpus.
 
 **ANL Productions** · Inspired by GreenFrogLabs
 
-## Roster
+## Play (public pilot)
 
-- **50+ playable fighters** (Kitt Quantum Omega, Thomas Massie, Kekius Maximus, secret unlock ANL, …)
-- **400 Bog challengers** across factions (media, Capitol, agencies, corporate, global, deep bog)
-- Arcade ladder · Versus · searchable Bog Roster with GAFFE FILE bios
+Default mode loads a focused **10×10** session only:
+
+| Side | Count | Roster |
+|------|------:|--------|
+| **Heroes** | 10 | Kitt Quantum Omega, Thomas Massie, Kekius Maximus, Bigfoot, Green Kahn, Kittsung, Freedom, Yo Kahn, War Goose, Supremator (+ secret ANL) |
+| **Rivals** | 10 | Catturd → Loomer → Candace → Tucker → AOC → MTG → Pelosi → Fauci → Schwab → Zuck |
+
+- **Arcade** — 10-fight ladder  
+- **Versus** — pick any active rival  
+- **Pilot Roster** — gaffe files for the active pack  
+- Assets preload **only** this pack (not 400 names)
+
+## Custom / GitHub mode
+
+Title → **OPEN CUSTOM MODE** unlocks:
+
+- Focused campaigns (~10×10): Capitol, Meme Wars, Primetime, Deep Bog, Tech Bros  
+- **Full Custom Session** — entire hero + bog corpus  
+- Campaign picker loads only that pack’s sprites  
 
 ## Features
 
-- Quantum Kombat finishers (Q-Finish) · Street Fighter–style motion inputs · Quantum Frog assists
-- Hardened combat: hitstop, lunge, squash/stretch, full-body feet-aligned sprites
-- Touch controls · mobile ready · production Vite / Nitro / Vercel build
+- Q-Finishers · motion inputs · Quantum Frog assists  
+- Remappable keyboard + mobile arcade pad (portrait cabinet / landscape side rails)  
+- Honest **16:9** combat layout (landscape-first)  
+- On-screen catchphrase callouts · silent combat (no procedural SFX)  
+- Hardened sprites · full-body feet-aligned pack  
 
-## Run locally
+## Run
 
 ```bash
 npm install
 npm run dev
 ```
 
-App binds **0.0.0.0:8080**.
-
 | Command | Purpose |
 |---------|---------|
-| `npm run dev` | Dev server |
+| `npm run dev` | Dev server (`0.0.0.0:8080`) |
 | `npm run build` | Production build |
 | `npm run typecheck` | TypeScript |
-| `npm run sim` | Fight simulations |
 
-## Share
+## License / notes
 
-This repository is **private**. Invite collaborators under GitHub → Settings → Collaborators.
+- Branding is **Quantum Kombat** (not third-party fighter IP).  
+- Public figures are **gamified satirical** fighters.  
+- Built for browser / Vercel deploy.  
 
-## Notes
+---
 
-- Game-facing sprites live in `public/sprites/` only.
-- Raw generation intermediates are not shipped.
+**Public release · AdventureNLearn / ANL Productions**

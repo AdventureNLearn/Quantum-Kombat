@@ -178,7 +178,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = reject;
-    const bust = src.includes("?") ? src : `${src}?v=bog250v2`;
+    const bust = src.includes("?") ? src : `${src}?v=bog250v3`;
     img.src = bust;
   });
 }

@@ -25,7 +25,7 @@ import {
   type GameMode,
 } from "@/game/engine";
 
-const SPRITE_V = "bog250v2";
+const SPRITE_V = "bog250v3";
 type Screen = GameMode;
 type PendingMode = "arcade" | "versus" | null;
 

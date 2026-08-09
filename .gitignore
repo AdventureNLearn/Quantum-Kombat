@@ -25,3 +25,5 @@ public/sprites/_bak/
 *.prev.jpg
 .project_id
 AGENTS.project.md
+__pycache__/
+*.pyc
